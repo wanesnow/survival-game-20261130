@@ -1,0 +1,98 @@
+import { CYCLE_SECONDS, ITEMS, RECIPES, clamp } from './config.js';
+import { canAfford, selectCraft, eatSunfruit } from './survival.js';
+
+export class KeeperInterface {
+  constructor(state, sound, handlers) {
+    this.state = state;
+    this.sound = sound;
+    this.lastInventory = '';
+    this.lastMode = '';
+    this.handlers = handlers;
+    this.elements = {};
+    for (const element of document.querySelectorAll('[id]')) this.elements[element.id] = element;
+    this.elements.recipes.innerHTML = RECIPES.map(recipe => `<button class="recipe" data-recipe="${recipe.id}" title="${recipe.detail}"><span class="recipe-key">${recipe.key}</span><span><strong>${recipe.name}</strong><span class="recipe-cost"></span><span class="recipe-description">${recipe.detail}</span></span></button>`).join('');
+    this.elements.inventory.innerHTML = Object.entries(ITEMS).map(([kind, item]) => `<div class="item-slot" data-item="${kind}"><span class="item-mark" style="color:${item.color}">${item.mark}</span><strong>0</strong><small>${item.name}</small></div>`).join('');
+    this.elements.recipes.addEventListener('click', event => { const button = event.target.closest('[data-recipe]'); if (button) selectCraft(this.state, button.dataset.recipe, this.sound); });
+    this.elements['eat-button'].onclick = () => { if (this.state.mode === 'playing') eatSunfruit(this.state, this.sound); };
+    const bindings = { 'start-button': 'start', 'continue-button': 'load', 'pause-button': 'pause', 'resume-button': 'resume', 'restart-button': 'restart', 'again-button': 'restart', 'help-button': 'guide', 'close-guide-button': 'resume', 'map-button': 'map', 'close-map-button': 'resume', 'save-button': 'save', 'sound-button': 'sound' };
+    for (const [id, action] of Object.entries(bindings)) this.elements[id].onclick = () => handlers[action]();
+  }
+  setState(state) { this.state = state; this.lastInventory = ''; }
+  update() {
+    const state = this.state;
+    const player = state.player;
+    const phase = state.time / CYCLE_SECONDS % 1;
+    const period = phase < 0.15 ? 'DAWN' : phase < 0.4 ? 'DAYLIGHT' : phase < 0.57 ? 'DUSK' : phase < 0.9 ? 'NIGHT' : 'FIRST LIGHT';
+    this.elements['day-time'].textContent = `DAY ${state.day} · ${period}`;
+    this.elements['sky-icon'].textContent = state.night > 0.5 ? '☾' : '☀';
+    const until = phase < 0.56 ? Math.ceil((0.56 - phase) * CYCLE_SECONDS) : Math.ceil((1 - phase) * CYCLE_SECONDS);
+    this.elements.forecast.textContent = `${state.weather === 'rain' ? 'Rainfall' : state.weather === 'fog' ? 'Sea fog' : 'Clear skies'} · ${state.tide > 0.65 ? 'high tide' : 'low tide'} · ${until}s to ${phase < 0.56 ? 'night' : 'dawn'}`;
+    this.elements['phase-marker'].style.left = `${phase * 100}%`;
+    for (const [name, value] of Object.entries({ health: player.hp, hunger: player.hunger, warmth: player.warmth, stamina: player.stamina })) {
+      if (this.elements[name + '-value']) this.elements[name + '-value'].textContent = Math.ceil(value);
+      this.elements[name + '-bar'].style.width = clamp(value, 0, 100) + '%';
+    }
+    this.elements.message.textContent = state.message;
+    this.elements.message.classList.toggle('faded', state.messageTime <= 0);
+    this.elements['build-notice'].classList.toggle('hidden', !state.build);
+    this.elements['danger-notice'].classList.toggle('hidden', state.night < 0.5);
+    this.elements.equipment.textContent = player.spear ? 'SALTGLASS SPEAR EQUIPPED' : 'DRIFTWOOD HATCHET';
+    this.elements['sound-button'].textContent = this.sound.muted ? '♩' : '♫';
+    const inventoryKey = JSON.stringify(state.inventory) + state.build + player.spear;
+    if (inventoryKey !== this.lastInventory) {
+      this.lastInventory = inventoryKey;
+      for (const slot of this.elements.inventory.children) slot.querySelector('strong').textContent = state.inventory[slot.dataset.item];
+      for (const button of this.elements.recipes.children) {
+        const recipe = RECIPES.find(candidate => candidate.id === button.dataset.recipe);
+        button.classList.toggle('unavailable', !canAfford(state, recipe));
+        button.classList.toggle('selected', state.build === recipe.id);
+        button.querySelector('.recipe-cost').innerHTML = Object.entries(recipe.cost).map(([kind, count]) => `<span class="${state.inventory[kind] < count ? 'missing' : ''}">${count} ${kind === 'coal' ? 'ember' : kind}</span>`).join(' · ');
+        if (recipe.id === 'spear' && player.spear) button.querySelector('.recipe-cost').textContent = 'EQUIPPED · LONG REACH';
+      }
+      this.elements['eat-button'].disabled = state.inventory.berry === 0;
+    }
+    const beacon = state.world.beacon;
+    this.elements['lens-progress'].querySelector('span').textContent = `${beacon.lenses} / 3 LENSES`;
+    for (const [index, lens] of [...this.elements['lens-progress'].querySelectorAll('i')].entries()) lens.classList.toggle('fitted', index < beacon.lenses);
+    const hearth = state.world.structures.find(structure => structure.kind === 'fire');
+    const shelter = state.world.structures.find(structure => structure.kind === 'shelter');
+    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : 'The signal is lit. Stay alive. A lantern approaches across the water.';
+    this.updateOverlays();
+    this.paintMap(this.elements.minimap, state, false);
+    if (state.mode === 'map') this.paintMap(this.elements['full-map'], state, true);
+  }
+  updateOverlays() {
+    const state = this.state;
+    const mode = state.mode;
+    if (mode === this.lastMode) return;
+    this.lastMode = mode;
+    for (const [id, visible] of Object.entries({ hud: mode !== 'title', 'title-screen': mode === 'title', 'pause-screen': mode === 'paused', 'guide-screen': mode === 'guide', 'map-screen': mode === 'map', 'end-screen': mode === 'won' || mode === 'lost' })) this.elements[id].classList.toggle('hidden', !visible);
+    if (mode === 'lost' || mode === 'won') {
+      const won = mode === 'won';
+      this.elements['ending-kicker'].textContent = won ? 'THE FERRYMAN ANSWERED' : 'THE LAST LIGHT WENT OUT';
+      this.elements['ending-title'].textContent = won ? 'You brought the light home.' : 'The fog remembers you.';
+      this.elements['ending-copy'].textContent = won ? 'A warm lantern. A quiet boat. The orchard fades behind you, but the home you made was real.' : 'Every vigil teaches you something. Build your hearth early, eat warm meals, and let your traps do some of the fighting.';
+      this.elements['ending-stats'].innerHTML = [['DAY', state.day], ['GATHERED', state.stats.gathered], ['BUILT', state.stats.built], ['THREATS', state.stats.defeated]].map(([label, value]) => `<div><strong>${value}</strong><span>${label}</span></div>`).join('');
+    }
+  }
+  paintMap(canvas, state, expanded) {
+    const context = canvas.getContext('2d');
+    const scale = Math.min(canvas.width / state.world.width, canvas.height / state.world.height) * 0.96;
+    const offsetX = (canvas.width - state.world.width * scale) / 2;
+    const offsetY = (canvas.height - state.world.height * scale) / 2;
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = '#234b43'; context.fillRect(0, 0, canvas.width, canvas.height);
+    context.save(); context.translate(offsetX, offsetY); context.scale(scale, scale);
+    for (const island of state.world.islands) {
+      context.beginPath(); context.ellipse(island.x, island.y, island.rx, island.ry, 0, 0, Math.PI * 2); context.fillStyle = '#788b68'; context.fill(); context.strokeStyle = '#adbc8c'; context.lineWidth = 1 / scale; context.stroke();
+      if (expanded) { context.font = `${10 / scale}px Georgia`; context.textAlign = 'center'; context.fillStyle = '#e2ddbc'; context.fillText(island.name, island.x, island.y + island.ry + 45); }
+    }
+    for (const structure of state.world.structures) { context.fillStyle = structure.kind === 'fire' ? '#f2cf84' : '#d0d8b2'; context.fillRect(structure.x - 2 / scale, structure.y - 2 / scale, 4 / scale, 4 / scale); }
+    context.fillStyle = '#f6dfa2'; context.font = `${expanded ? 22 / scale : 11 / scale}px Georgia`; context.textAlign = 'center'; context.fillText('✧', state.world.beacon.x, state.world.beacon.y + 3 / scale);
+    context.beginPath(); context.arc(state.player.x, state.player.y, (expanded ? 5 : 3) / scale, 0, Math.PI * 2); context.fillStyle = '#ffe9b8'; context.fill();
+    context.strokeStyle = '#e7dac155'; context.lineWidth = 1 / scale;
+    if (!expanded) { context.strokeRect(state.player.x - 500, state.player.y - 320, 1000, 640); }
+    if (expanded) for (const enemy of state.world.enemies) { context.beginPath(); context.arc(enemy.x, enemy.y, 3 / scale, 0, Math.PI * 2); context.fillStyle = '#d9987f'; context.fill(); }
+    context.restore();
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "game": "Lanternwake — The Salt Orchard",
+  "method": "Unedited Chrome DevTools Page.captureScreenshot JPEGs, 1280x800, quality 88. Normal keyboard and mouse gameplay; no staged state or screenshot mode.",
+  "images": [
+    { "file": "01-nightfall-vigil.jpg", "scene": "Day 3 night: keeper defending the constructed homestead; bell snare catches a fog strider; hearth, refuge, dew catcher, health, hunger, inventory and two fitted lenses visible." },
+    { "file": "02-daylight-homestead.jpg", "scene": "Day 3 daylight and rain: gathered supplies, crafted spear, completed homestead, brineback, survival readouts and rescue progression." },
+    { "file": "03-rain-and-resolve.jpg", "scene": "A real spear attack during rain; brinebacks, damage/pickup feedback, gathered resources and built homestead on screen." },
+    { "file": "04-the-ferry-signal.jpg", "scene": "Night rescue signal: three lenses fitted, beacon charged using four driftwood; threat and lit homestead visible. The rescue ending was then verified through normal play." }
+  ]
+}
