@@ -1,6 +1,6 @@
 import { CYCLE_SECONDS, RESCUE_SECONDS, ITEMS, RECIPES, clamp, distance } from './config.js';
 import { canAfford, selectCraft, eatSunfruit, temperHearth } from './survival.js';
-import { nearestUnsalvagedWreck } from './exploration.js';
+import { nearestUnsalvagedWreck, availableBellglassHearts } from './exploration.js';
 import { inventoryGlyph } from './interface-art.js';
 
 export class KeeperInterface {
@@ -49,13 +49,16 @@ export class KeeperInterface {
     this.elements['build-notice'].classList.toggle('hidden', !state.build);
     const nearbyFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(player, structure) < 150);
     const resting = nearbyFire && state.world.structures.some(structure => structure.kind === 'shelter' && distance(player, structure) < 90) && player.walking < 0.05 && player.hp < 100 && player.hunger > 25;
+    const crownAlarm = state.world.enemies.some(enemy => enemy.kind === 'crown' && enemy.windup > 0 && distance(player, enemy) < 350);
     this.elements['danger-notice'].classList.toggle('hidden', state.night < 0.5 && !nearbyFire && !state.rescueDefense);
-    this.elements['danger-notice'].textContent = resting ? 'RESTING IN REFUGE · HEALING SPENDS FOOD' : nearbyFire ? 'WARM FIRELIGHT · MEALS HEAL MORE [F]' : state.rescueDefense ? 'THE LAST CROSSING · KEEP YOUR LIGHT ALIVE' : 'THE FOG IS AWAKE · STAY NEAR FIRELIGHT';
+    this.elements['danger-notice'].classList.toggle('stomp', crownAlarm);
+    this.elements['danger-notice'].textContent = crownAlarm ? 'CROWN BELL · SPRINT OUT OF THE ORANGE RING' : resting ? 'RESTING IN REFUGE · HEALING SPENDS FOOD' : nearbyFire ? 'WARM FIRELIGHT · MEALS HEAL MORE [F]' : state.rescueDefense ? 'THE LAST CROSSING · KEEP YOUR LIGHT ALIVE' : 'THE FOG IS AWAKE · STAY NEAR FIRELIGHT';
     this.elements['flare-readout'].textContent = state.flare > 0 ? 'EMBER FLARE · THE FOG FALLS BACK' : state.flareCooldown > 0 ? `Q · LANTERN SETTLING ${Math.ceil(state.flareCooldown)}s` : `Q · EMBER FLARE · ${state.inventory.coal} EMBERS`;
     this.elements['flare-readout'].classList.toggle('ready', state.inventory.coal > 0 && state.flareCooldown <= 0);
     this.elements.equipment.textContent = player.spear ? 'SALTGLASS SPEAR EQUIPPED' : 'DRIFTWOOD HATCHET';
     this.elements['sound-button'].textContent = this.sound.muted ? '♩' : '♫';
-    const inventoryKey = JSON.stringify(state.inventory) + state.build + player.spear;
+    const hearts = availableBellglassHearts(state);
+    const inventoryKey = JSON.stringify(state.inventory) + state.build + player.spear + ':' + hearts + ':' + state.world.beacon.lenses;
     if (inventoryKey !== this.lastInventory) {
       this.lastInventory = inventoryKey;
       for (const slot of this.elements.inventory.children) {
@@ -77,6 +80,10 @@ export class KeeperInterface {
         button.classList.toggle('selected', state.build === recipe.id);
         button.querySelector('.recipe-cost').innerHTML = Object.entries(recipe.cost).map(([kind, count]) => `<span class="${state.inventory[kind] < count ? 'missing' : ''}">${count} ${kind === 'coal' ? 'ember' : kind}</span>`).join(' · ');
         if (recipe.id === 'spear' && player.spear) button.querySelector('.recipe-cost').textContent = 'EQUIPPED · LONG REACH';
+        if (recipe.id === 'lens') {
+          if (state.world.beacon.lenses === 3) button.querySelector('.recipe-cost').textContent = '3 / 3 FITTED · CROSSING READY';
+          else button.querySelector('.recipe-cost').innerHTML += `<span class="recipe-heart ${hearts ? '' : 'missing'}">◇ 1 WRECK HEART · ${hearts} READY</span>`;
+        }
       }
       this.elements['eat-button'].disabled = state.inventory.berry === 0;
     }
@@ -86,7 +93,7 @@ export class KeeperInterface {
     for (const [index, lens] of [...this.elements['lens-progress'].querySelectorAll('i')].entries()) lens.classList.toggle('fitted', index < beacon.lenses);
     const hearth = state.world.structures.find(structure => structure.kind === 'fire');
     const shelter = state.world.structures.find(structure => structure.kind === 'shelter');
-    this.elements['objective-title'].textContent = state.rescueDefense?.away ? 'Return to the beacon' : state.rescueDefense ? 'Hold the last light' : 'Wake the ferry beacon';
+    this.elements['objective-title'].textContent = state.rescueDefense?.away ? 'Return to the beacon' : state.rescueDefense ? 'Hold the last light' : hearth && shelter && !hearts && beacon.lenses < 3 ? 'Recover the three hearts' : 'Wake the ferry beacon';
     this.elements['rescue-status'].classList.toggle('hidden', !state.rescueDefense);
     this.elements.hud.classList.toggle('signal-active', Boolean(state.rescueDefense));
     if (state.rescueDefense) {
@@ -96,12 +103,12 @@ export class KeeperInterface {
     }
     const nearestWreck = nearestUnsalvagedWreck(state);
     const wreckHint = nearestWreck ? ` · ${nearestWreck.name.toUpperCase()} ${Math.ceil(distance(player, nearestWreck))}m` : ' · ALL WRECKS SALVAGED';
-    this.elements['expedition-readout'].textContent = `${state.tide < 0.6 ? 'LOW TIDE · WRECKS EXPOSED' : 'HIGH TIDE · WRECKS SUBMERGED'} · ${state.stats.salvaged}/3${wreckHint}`;
+    this.elements['expedition-readout'].textContent = `${state.tide <= 0.6 ? 'LOW TIDE · WRECKS EXPOSED' : 'HIGH TIDE · WRECKS SUBMERGED'} · ${state.stats.salvaged}/3 HEARTS${wreckHint}`;
     const nearbyHearth = state.world.structures.find(structure => structure.kind === 'fire' && distance(player, structure) < 110);
     this.elements['upgrade-button'].classList.toggle('hidden', !nearbyHearth || nearbyHearth.ward);
     this.elements['upgrade-button'].textContent = 'U · TEMPER HEARTH · 2 GLASS + 1 EMBER';
     this.elements['milestones'].textContent = `${state.stats.gathered ? '✓' : '○'} GATHER  ·  ${hearth && shelter ? '✓' : '○'} BUILD  ·  ${beacon.lenses}/3 RESCUE`;
-    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : state.rescueDefense?.away ? 'The ferry cannot follow you through the fog. Return inside the beacon circle; the crossing waits.' : 'Hold the beacon circle. The Crown ignores ordinary fire: dodge its ring, use snares or burn Q. Survive three waves.';
+    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? hearts ? `${hearts} bellglass heart${hearts === 1 ? '' : 's'} ready. Fit a lens at the beacon [6]: 3 glass, 2 wood, 1 ember. Each wreck holds one heart.` : 'Salvage the three wrecks at low tide [E]. Each heart makes one beacon lens; your hearth makes the embers. Tab charts the route.' : beacon.charge < 100 ? 'Three hearts, three lenses. Hold E at the beacon; spend 4 wood to call the ferry.' : state.rescueDefense?.away ? 'The ferry cannot follow you through the fog. Return inside the beacon circle; the crossing waits.' : 'Hold the beacon circle. The Crown ignores ordinary fire: dodge its ring, use snares or burn Q. Survive three waves.';
     this.updateOverlays();
     if (modeChanged || now >= this.nextMapUpdate) {
       this.nextMapUpdate = now + 160;

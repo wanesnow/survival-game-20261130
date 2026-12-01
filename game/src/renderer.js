@@ -4,7 +4,7 @@ import { creatureName } from './survival.js';
 import { FirelightAndWeather } from './lighting.js';
 import { paintTideSalvageWreck, paintSaltglassHearthWard, paintApproachingFerry } from './scenery.js';
 import { paintSignalWaveWarnings } from './rescue.js';
-import { paintOrchardCrown } from './crown.js';
+import { paintOrchardCrown, paintCrownStompGroundWarning } from './crown.js';
 
 export class SaltOrchardRenderer {
   constructor(canvas, world) {
@@ -44,6 +44,7 @@ export class SaltOrchardRenderer {
     this.paintTide(context, state);
     paintApproachingFerry(context, state);
     this.paintWreck(context, 1210, 1280);
+    for (const enemy of state.world.enemies) if (enemy.kind === 'crown') paintCrownStompGroundWarning(context, enemy);
     const objects = [
       ...state.world.nodes.map(node => ({ y: node.y, kind: 'node', ref: node })),
       ...state.world.structures.map(structure => ({ y: structure.y, kind: 'structure', ref: structure })),
@@ -395,6 +396,9 @@ export class SaltOrchardRenderer {
         return;
       }
     };
+    for (const enemy of state.world.enemies) {
+      if (enemy.kind === 'crown' && enemy.windup > 0) drawPlaque(enemy.x, enemy.y + 112, 'BELL STOMP', 'SPRINT OUTSIDE THE RING', '#ffc69d', 174);
+    }
     for (const structure of state.world.structures) {
       if (!this.visible(structure, 100)) continue;
       const label = structure.kind === 'fire' ? structure.ward ? 'SALTGLASS HEARTH' : 'HEARTH LANTERN' : structure.kind === 'shelter' ? 'REED REFUGE' : structure.kind === 'snare' ? 'BELL SNARE' : 'DEW CATCHER';
@@ -418,7 +422,7 @@ export class SaltOrchardRenderer {
     const closeCombat = state.world.enemies.some(enemy => enemy.hp > 0 && distance(enemy, state.player) < 170);
     if (target && !state.build && (!closeCombat || state.gatherProgress > 0) && (target.type === 'node' || target.type === 'salvage' || state.gatherProgress > 0)) {
       const y = state.player.y + 57;
-      const label = target.type === 'node' ? 'E  GATHER ' + ITEMS[target.kind].name.toUpperCase() : target.type === 'salvage' ? state.tide > target.ref.tideLimit ? 'WAIT FOR LOW TIDE' : 'E  SALVAGE SUPPLIES' : target.type === 'beacon' ? 'E  TEND BEACON' : target.kind === 'fire' ? 'E  FEED DRIFTWOOD' : target.kind === 'still' ? 'E  COLLECT DEW' : target.kind === 'snare' ? 'E  REARM' : 'REST BESIDE HEARTH';
+      const label = target.type === 'node' ? 'E  GATHER ' + ITEMS[target.kind].name.toUpperCase() : target.type === 'salvage' ? state.tide > target.ref.tideLimit ? 'WAIT FOR LOW TIDE' : 'E  SALVAGE WRECK HEART' : target.type === 'beacon' ? 'E  TEND BEACON' : target.kind === 'fire' ? 'E  FEED DRIFTWOOD' : target.kind === 'still' ? 'E  COLLECT DEW' : target.kind === 'snare' ? 'E  REARM' : 'REST BESIDE HEARTH';
       drawPlaque(state.player.x, y, label, target.type === 'node' ? target.ref.remaining + ' remaining' : '', '#f5e4b5', 172);
       if (state.gatherProgress > 0) {
         context.beginPath(); context.arc(target.x, target.y - 12, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.gatherProgress); context.strokeStyle = '#ffe5a7'; context.lineWidth = 3; context.stroke();

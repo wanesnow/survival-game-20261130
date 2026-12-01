@@ -29,7 +29,7 @@ export function updateOrchardCrown(state, crown, delta) {
   if (insideCrownStomp(player, crown) && crown.attack <= 0 && crown.windup === 0 && !striking && !crown.retreat) {
     crown.windup = 0.95; crown.attack = 3.1;
   }
-  if (crown.windup > 0) speed = 0;
+  if (crown.windup > 0 || striking) speed = 0;
   crown.x = clamp(crown.x + Math.cos(direction) * speed * delta, 55, state.world.width - 55);
   crown.y = clamp(crown.y + Math.sin(direction) * speed * delta, 55, state.world.height - 55);
   for (const structure of state.world.structures) {
@@ -47,18 +47,22 @@ export function updateOrchardCrown(state, crown, delta) {
   return events;
 }
 
+export function paintCrownStompGroundWarning(context, crown) {
+  const positionX = crown.x;
+  const positionY = crown.y;
+  if (crown.windup <= 0) return;
+  context.save();
+  const progress = 1 - crown.windup / 0.95;
+  context.fillStyle = `rgba(239,140,97,${0.07 + progress * 0.16})`;
+  context.strokeStyle = '#ffbc8e'; context.lineWidth = 2.5;
+  context.beginPath(); context.ellipse(positionX, positionY, 150, 95, 0, 0, Math.PI * 2); context.fill(); context.stroke();
+  context.restore();
+}
+
 export function paintOrchardCrown(context, crown, state) {
   const positionX = crown.x;
   const positionY = crown.y;
   context.save();
-  if (crown.windup > 0) {
-    const progress = 1 - crown.windup / 0.95;
-    context.fillStyle = `rgba(239,140,97,${0.07 + progress * 0.16})`;
-    context.strokeStyle = '#ffbc8e'; context.lineWidth = 2.5;
-    context.beginPath(); context.ellipse(positionX, positionY, 150, 95, 0, 0, Math.PI * 2); context.fill(); context.stroke();
-    context.font = 'bold 12px sans-serif'; context.textAlign = 'center'; context.fillStyle = '#ffe3ad';
-    context.fillText('BELL STOMP · STEP OUT', positionX, positionY + 111);
-  }
   context.translate(positionX, positionY);
   crownEllipse(context, 0, 5, 52, 18, '#122d387d');
   const sway = Math.sin(crown.phase) * 3;

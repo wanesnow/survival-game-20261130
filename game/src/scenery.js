@@ -18,7 +18,7 @@ export function paintTideSalvageWreck(context, site, state) {
   context.beginPath(); context.moveTo(8, -25); context.lineTo(8, -3); context.moveTo(30, -25); context.lineTo(30, -3); context.strokeStyle = '#d6bd84'; context.lineWidth = 3; context.stroke();
   if (!site.opened) {
     context.fillStyle = '#ffe1a0'; context.font = '18px Georgia'; context.textAlign = 'center'; context.fillText('✧', 20, -32);
-    context.fillStyle = '#ecd7a4'; context.font = 'bold 9px sans-serif'; context.fillText(flooded ? 'SUBMERGED BY TIDE' : 'SUPPLIES AT LOW TIDE', 0, 51);
+    context.fillStyle = '#ecd7a4'; context.font = 'bold 9px sans-serif'; context.fillText(flooded ? 'HEART SUBMERGED BY TIDE' : 'BELLGLASS HEART AT LOW TIDE', 0, 51);
   }
   if (flooded) {
     context.strokeStyle = '#88b8b29e'; context.lineWidth = 2;

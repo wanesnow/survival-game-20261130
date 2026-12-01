@@ -1,6 +1,6 @@
 import { CYCLE_SECONDS, RECIPES, ITEMS, clamp, distance } from './config.js';
 import { createSaltOrchard, landDepth, createCreature, closestInteractable } from './world.js';
-import { salvageAtLowTide, temperHearthWithSaltglass } from './exploration.js';
+import { salvageAtLowTide, temperHearthWithSaltglass, availableBellglassHearts } from './exploration.js';
 import { updateFerryDefense } from './rescue.js';
 import { updateOrchardCrown } from './crown.js';
 
@@ -11,7 +11,7 @@ export function createSurvivalState(seed) {
     inventory: { wood: 2, reed: 1, berry: 2, glass: 0, coal: 0 },
     build: null, preview: null, interact: null, gatherProgress: 0, gatherTarget: null, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
     message: 'The orchard is quiet. It will not stay that way.', messageTime: 6,
-    journal: ['A ferryman still answers the old beacon. Three lenses should reach him.'],
+    journal: ['Three wrecks hold three bellglass hearts. Make them into lenses, and the ferryman will answer.'],
     stats: { gathered: 0, built: 0, defeated: 0, nights: 0, salvaged: 0 }, rescue: 0, rescueDefense: null,
   };
 }
@@ -25,12 +25,15 @@ export function announce(state, text, sound, event = 'gather') {
 }
 
 export function canAfford(state, recipe) {
+  if (recipe.id === 'lens' && availableBellglassHearts(state) < 1) return false;
   return Object.entries(recipe.cost).every(([kind, count]) => state.inventory[kind] >= count);
 }
 
 export function selectCraft(state, recipeId, sound) {
   const recipe = RECIPES.find(candidate => candidate.id === recipeId);
   if (!recipe || state.mode !== 'playing') return;
+  if (recipeId === 'lens' && state.world.beacon.lenses >= 3) { announce(state, 'All three lenses are fitted. Hold E at the beacon to light the signal.', sound, ''); return; }
+  if (recipeId === 'lens' && availableBellglassHearts(state) < 1) { announce(state, 'Each lens needs a bellglass heart. Salvage an unopened wreck at low tide; Tab opens your chart.', sound, ''); return; }
   if (!canAfford(state, recipe)) { announce(state, 'Gather more supplies for ' + recipe.name.toLowerCase() + '.', sound, ''); return; }
   if (recipeId === 'spear') {
     if (state.player.spear) { announce(state, 'Your saltglass spear is already ready.', sound, ''); return; }
@@ -196,7 +199,7 @@ function interactWithOrchard(state, delta, sound) {
     if (result.opened) { burstParticles(state, target, '#f4ce8a', 28); floatingText(state, target, 'SALVAGE RECOVERED', '#ffe2a7'); }
     announce(state, result.message, sound, result.opened ? 'build' : '');
   } else if (target.type === 'beacon') {
-    if (target.ref.lenses < 3) announce(state, 'Fit three beacon lenses [6]. Each needs 3 saltglass, 2 wood, 1 ember.', sound, '');
+    if (target.ref.lenses < 3) announce(state, 'Fit three lenses [6]. Each needs a wreck heart, 3 saltglass, 2 wood and 1 ember.', sound, '');
     else if (target.ref.charge >= 100) announce(state, 'The signal is lit. Keep your lantern alive until the ferry arrives.', sound, '');
     else if (state.inventory.wood > 0) { state.inventory.wood--; target.ref.charge = clamp(target.ref.charge + 25, 0, 100); floatingText(state, target, 'Signal +25', '#ffdc98'); sound?.play('bell'); }
     else announce(state, 'The signal needs driftwood. Four pieces will call the ferryman.', sound, '');

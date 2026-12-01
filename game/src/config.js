@@ -16,7 +16,7 @@ export const RECIPES = [
   { id: 'spear', name: 'Saltglass spear', key: '3', cost: { wood: 2, glass: 2 }, detail: 'Longer reach; stronger attacks.', label: 'WEAPON / REACH' },
   { id: 'snare', name: 'Bell snare', key: '4', cost: { reed: 3, glass: 1 }, detail: 'Stuns a creature. Three charges.', label: 'TRAP / CONTROL' },
   { id: 'still', name: 'Dew catcher', key: '5', cost: { wood: 3, reed: 2, glass: 2 }, detail: 'Collects nourishing dew each dawn.', label: 'FOOD / RENEWAL' },
-  { id: 'lens', name: 'Beacon lens', key: '6', cost: { glass: 3, wood: 2, coal: 1 }, detail: 'Fit three lenses to call the ferryman.', label: 'RESCUE / OBJECTIVE' },
+  { id: 'lens', name: 'Beacon lens', key: '6', cost: { glass: 3, wood: 2, coal: 1 }, detail: 'Each lens needs a heart from a different wreck.', label: 'RESCUE / OBJECTIVE' },
 ];
 export const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
 export const distance = (first, second) => Math.hypot(first.x - second.x, first.y - second.y);
