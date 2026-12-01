@@ -16,6 +16,9 @@ export class FirelightAndWeather {
     veil.fillRect(0, 0, width, height);
     veil.globalCompositeOperation = 'destination-out';
     const lights = [];
+    for (const enemy of state.world.enemies) {
+      if (enemy.kind === 'crown' && enemy.hp > 0) lights.push({ x: enemy.x - camera.x, y: enemy.y - camera.y - 63, radius: 116, strength: 0.6, color: '#ffe3a3' });
+    }
     for (const structure of state.world.structures) {
       if (structure.kind !== 'fire' || structure.fuel <= 0) continue;
       const radius = (structure.ward ? 235 : 155) + structure.fuel * 0.42;
@@ -95,6 +98,12 @@ export class FirelightAndWeather {
     context.save(); context.shadowColor = '#b8ffe4'; context.shadowBlur = 8;
     for (const enemy of state.world.enemies) {
       if (enemy.kind === 'crab' || distance(state.player, enemy) > 600) continue;
+      if (enemy.kind === 'crown') {
+        context.shadowColor = '#ffe0a3';
+        for (const offset of [-11, 0, 11]) { context.fillStyle = '#ffe6aa'; context.beginPath(); context.ellipse(enemy.x - camera.x + offset, enemy.y - camera.y - 85 - (offset === 0 ? 5 : 0), 3.5, 5, 0, 0, Math.PI * 2); context.fill(); }
+        continue;
+      }
+      context.shadowColor = '#b8ffe4';
       const y = enemy.y - camera.y - (enemy.kind === 'wraith' ? 58 : 26) + Math.sin(enemy.phase) * 4;
       for (const offset of [-4, 4]) { context.fillStyle = '#d2ffe3'; context.beginPath(); context.ellipse(enemy.x - camera.x + offset, y, 1.8, 2.5, 0, 0, Math.PI * 2); context.fill(); }
       context.globalAlpha = clamp(0.18 + state.night * 0.12, 0, 1);

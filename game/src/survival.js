@@ -2,6 +2,7 @@ import { CYCLE_SECONDS, RECIPES, ITEMS, clamp, distance } from './config.js';
 import { createSaltOrchard, landDepth, createCreature, closestInteractable } from './world.js';
 import { salvageAtLowTide, temperHearthWithSaltglass } from './exploration.js';
 import { updateFerryDefense } from './rescue.js';
+import { updateOrchardCrown } from './crown.js';
 
 export function createSurvivalState(seed) {
   return {
@@ -93,7 +94,7 @@ export function burnEmberFlare(state, sound) {
     const angle = Math.atan2(enemy.y - state.player.y, enemy.x - state.player.x);
     enemy.x += Math.cos(angle) * 48;
     enemy.y += Math.sin(angle) * 48;
-    enemy.stunned = 1.4;
+    enemy.stunned = Math.max(enemy.stunned, 1.4);
     enemy.windup = 0;
   }
   burstParticles(state, state.player, '#ffe2a1', 32);
@@ -236,7 +237,7 @@ export function swingWeapon(state, sound) {
     if (distance(player, enemy) < (player.spear ? 120 : 83) && Math.abs(difference) < 1.45) {
       enemy.hp -= player.spear ? 26 : 14;
       enemy.hurt = 0.24;
-      enemy.stunned = 0.35;
+      enemy.stunned = Math.max(enemy.stunned, enemy.kind === 'crown' ? 0 : 0.35);
       enemy.x += Math.cos(angle) * 19;
       enemy.y += Math.sin(angle) * 19;
       burstParticles(state, enemy, enemy.kind === 'crab' ? '#e7ac81' : '#8edcdb', 12);
@@ -259,6 +260,13 @@ function updateThreats(state, delta, sound) {
     state.spawnClock = state.night > 0.5 ? 14 : 30;
   }
   for (const enemy of state.world.enemies) {
+    if (enemy.kind === 'crown') {
+      for (const event of updateOrchardCrown(state, enemy, delta)) {
+        if (event === 'strike') { burstParticles(state, player, '#ffa780', 22); sound?.play('hurt'); }
+        if (event === 'snared') { burstParticles(state, enemy, '#ffe1a0', 26); announce(state, 'A bell snare staggered the Orchard Crown. Take your opening!', sound, 'bell'); }
+      }
+      continue;
+    }
     enemy.phase += delta * (enemy.kind === 'moth' ? 7 : 2);
     enemy.attack = Math.max(0, enemy.attack - delta);
     const oldWindup = enemy.windup || 0;
@@ -308,7 +316,7 @@ function updateThreats(state, delta, sound) {
   });
 }
 
-export function creatureName(kind) { return kind === 'crab' ? 'brineback' : kind === 'moth' ? 'hushling' : 'fog strider'; }
+export function creatureName(kind) { return kind === 'crown' ? 'orchard crown' : kind === 'crab' ? 'brineback' : kind === 'moth' ? 'hushling' : 'fog strider'; }
 
 export function burstParticles(state, position, color, count) {
   for (let index = 0; index < count; index++) {

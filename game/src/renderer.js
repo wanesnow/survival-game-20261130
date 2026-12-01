@@ -4,6 +4,7 @@ import { creatureName } from './survival.js';
 import { FirelightAndWeather } from './lighting.js';
 import { paintTideSalvageWreck, paintSaltglassHearthWard, paintApproachingFerry } from './scenery.js';
 import { paintSignalWaveWarnings } from './rescue.js';
+import { paintOrchardCrown } from './crown.js';
 
 export class SaltOrchardRenderer {
   constructor(canvas, world) {
@@ -319,6 +320,7 @@ export class SaltOrchardRenderer {
     context.restore();
   }
   paintThreat(context, enemy, state) {
+    if (enemy.kind === 'crown') { paintOrchardCrown(context, enemy, state); return; }
     const { x, y, kind } = enemy;
     const bob = Math.sin(enemy.phase) * (kind === 'crab' ? 1 : 4);
     ellipse(context, x, y + 3, kind === 'wraith' ? 26 : 23, 9, '#16383970');
@@ -380,12 +382,13 @@ export class SaltOrchardRenderer {
     context.textAlign = 'center';
     const labels = [];
     const playerBounds = { left: state.player.x - 27, right: state.player.x + 27, top: state.player.y - 82, bottom: state.player.y + 17 };
+    const enemyBounds = state.world.enemies.filter(enemy => distance(enemy, state.player) < 220).map(enemy => ({ left: enemy.x - (enemy.kind === 'crown' ? 75 : 40), right: enemy.x + (enemy.kind === 'crown' ? 75 : 40), top: enemy.y - (enemy.kind === 'crown' ? 177 : enemy.kind === 'wraith' ? 120 : 70), bottom: enemy.y + 20 }));
     const overlaps = (first, second) => first.left < second.right && first.right > second.left && first.top < second.bottom && first.bottom > second.top;
     const drawPlaque = (x, y, title, detail, color, width) => {
       const shifts = [[0, 0], [0, -55], [0, 55], [-width - 10, 0], [width + 10, 0]];
       for (const [shiftX, shiftY] of shifts) {
         const bounds = { left: x + shiftX - width / 2, right: x + shiftX + width / 2, top: y + shiftY - 13, bottom: y + shiftY + (detail ? 20 : 9) };
-        if (overlaps(bounds, playerBounds) || labels.some(label => overlaps(bounds, label))) continue;
+        if (overlaps(bounds, playerBounds) || enemyBounds.some(enemy => overlaps(bounds, enemy)) || labels.some(label => overlaps(bounds, label))) continue;
         if (shiftX || shiftY) line(context, x, y - 15, x + shiftX, y + shiftY - 15, '#c4cda440', 0.8);
         plaque(context, x + shiftX, y + shiftY, title, detail, color, width);
         labels.push(bounds);
@@ -403,14 +406,17 @@ export class SaltOrchardRenderer {
     for (const enemy of state.world.enemies) {
       if (distance(enemy, state.player) < 330 && this.visible(enemy)) {
         context.font = 'bold 10px sans-serif'; context.fillStyle = enemy.stunned > 0.5 ? '#ffe3a6' : '#c9e0d5';
-        context.fillText(creatureName(enemy.kind).toUpperCase(), enemy.x, enemy.y - (enemy.kind === 'wraith' ? 113 : 66));
-        const maximum = enemy.kind === 'crab' ? 36 : enemy.kind === 'wraith' ? 56 : 22;
-        context.fillStyle = '#163131'; context.fillRect(enemy.x - 18, enemy.y - 49, 36, 3);
-        context.fillStyle = enemy.kind === 'crab' ? '#d8b681' : '#96d0c7'; context.fillRect(enemy.x - 18, enemy.y - 49, 36 * clamp(enemy.hp / maximum, 0, 1), 3);
+        context.fillText(creatureName(enemy.kind).toUpperCase(), enemy.x, enemy.y - (enemy.kind === 'crown' ? 176 : enemy.kind === 'wraith' ? 113 : 66));
+        const maximum = enemy.maxHp || (enemy.kind === 'crab' ? 36 : enemy.kind === 'wraith' ? 56 : 22);
+        const width = enemy.kind === 'crown' ? 64 : 36;
+        const height = enemy.y - (enemy.kind === 'crown' ? 163 : 49);
+        context.fillStyle = '#163131'; context.fillRect(enemy.x - width / 2, height, width, 3);
+        context.fillStyle = enemy.kind === 'crown' ? '#efc78f' : enemy.kind === 'crab' ? '#d8b681' : '#96d0c7'; context.fillRect(enemy.x - width / 2, height, width * clamp(enemy.hp / maximum, 0, 1), 3);
       }
     }
     const target = state.interact;
-    if (target && !state.build && (target.type === 'node' || target.type === 'salvage' || state.gatherProgress > 0)) {
+    const closeCombat = state.world.enemies.some(enemy => enemy.hp > 0 && distance(enemy, state.player) < 170);
+    if (target && !state.build && (!closeCombat || state.gatherProgress > 0) && (target.type === 'node' || target.type === 'salvage' || state.gatherProgress > 0)) {
       const y = state.player.y + 57;
       const label = target.type === 'node' ? 'E  GATHER ' + ITEMS[target.kind].name.toUpperCase() : target.type === 'salvage' ? state.tide > target.ref.tideLimit ? 'WAIT FOR LOW TIDE' : 'E  SALVAGE SUPPLIES' : target.type === 'beacon' ? 'E  TEND BEACON' : target.kind === 'fire' ? 'E  FEED DRIFTWOOD' : target.kind === 'still' ? 'E  COLLECT DEW' : target.kind === 'snare' ? 'E  REARM' : 'REST BESIDE HEARTH';
       drawPlaque(state.player.x, y, label, target.type === 'node' ? target.ref.remaining + ' remaining' : '', '#f5e4b5', 172);

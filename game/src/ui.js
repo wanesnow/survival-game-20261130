@@ -86,12 +86,12 @@ export class KeeperInterface {
     for (const [index, lens] of [...this.elements['lens-progress'].querySelectorAll('i')].entries()) lens.classList.toggle('fitted', index < beacon.lenses);
     const hearth = state.world.structures.find(structure => structure.kind === 'fire');
     const shelter = state.world.structures.find(structure => structure.kind === 'shelter');
-    this.elements['objective-title'].textContent = state.rescueDefense ? 'Hold the last light' : 'Wake the ferry beacon';
+    this.elements['objective-title'].textContent = state.rescueDefense?.away ? 'Return to the beacon' : state.rescueDefense ? 'Hold the last light' : 'Wake the ferry beacon';
     this.elements['rescue-status'].classList.toggle('hidden', !state.rescueDefense);
     this.elements.hud.classList.toggle('signal-active', Boolean(state.rescueDefense));
     if (state.rescueDefense) {
       this.elements['rescue-seconds'].textContent = Math.max(0, Math.ceil(RESCUE_SECONDS - state.rescue)) + 's';
-      this.elements['rescue-wave'].textContent = `SIGNAL WAVE ${state.rescueDefense.wave} / 3`;
+      this.elements['rescue-wave'].textContent = state.rescueDefense.away ? 'RETURN INSIDE THE CIRCLE' : `SIGNAL WAVE ${state.rescueDefense.wave} / 3`;
       this.elements['crossing-progress'].style.width = `${state.rescue / RESCUE_SECONDS * 100}%`;
     }
     const nearestWreck = nearestUnsalvagedWreck(state);
@@ -101,7 +101,7 @@ export class KeeperInterface {
     this.elements['upgrade-button'].classList.toggle('hidden', !nearbyHearth || nearbyHearth.ward);
     this.elements['upgrade-button'].textContent = 'U · TEMPER HEARTH · 2 GLASS + 1 EMBER';
     this.elements['milestones'].textContent = `${state.stats.gathered ? '✓' : '○'} GATHER  ·  ${hearth && shelter ? '✓' : '○'} BUILD  ·  ${beacon.lenses}/3 RESCUE`;
-    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : 'The beacon calls the ferry — and the fog. Survive three waves. Q buys breathing room.';
+    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : state.rescueDefense?.away ? 'The ferry cannot follow you through the fog. Return inside the beacon circle; the crossing waits.' : 'Hold the beacon circle. The Crown ignores ordinary fire: dodge its ring, use snares or burn Q. Survive three waves.';
     this.updateOverlays();
     if (modeChanged || now >= this.nextMapUpdate) {
       this.nextMapUpdate = now + 160;

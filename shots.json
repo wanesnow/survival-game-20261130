@@ -2,9 +2,9 @@
   "game": "Lanternwake — The Salt Orchard",
   "method": "Unedited Chrome DevTools Page.captureScreenshot JPEGs, 1280x800, quality 88. Normal keyboard and mouse gameplay; no staged state or screenshot mode.",
   "images": [
-    { "file": "01-last-crossing.jpg", "scene": "Day 7 night rescue defense: three fitted lenses and a fully charged beacon, third signal wave, six seconds until the real lantern-lit ferry arrives, two threatening fog striders, constructed camp, 84 health, food/warmth and the five-item inventory. Captured through genuine save/continue; the complete ending was then reached through normal play." },
-    { "file": "02-daylight-homestead.jpg", "scene": "Day 4 daylight: one wreck salvaged through normal play, a hearth upgraded with two glass and one ember, four constructed structures, stocked dew catcher, crafted spear and gathered inventory with original item glyphs." },
-    { "file": "03-rain-and-resolve.jpg", "scene": "Day 6 rainy dawn: an actual close-range 26-damage spear hit on a brineback beside the beacon, another brineback, a lit built camp, gathered supplies and two fitted lenses." },
-    { "file": "04-nightfall-vigil.jpg", "scene": "Day 7 night: keeper strikes an actual fog strider outside the constructed saltglass hearth ward, with built refuge, snare, dew catcher, survival readouts and gathered supplies." }
+    { "file": "01-last-crossing.jpg", "scene": "Day 3 dawn in rain: the original three-eyed Orchard Crown telegraphs its real bell stomp inside the orange damage ellipse. Keeper has 92 health, three fitted lenses, charged beacon and third signal wave; a lantern-lit ferry approaches with six seconds left. Two fog striders, a genuinely used forward snare, built camp, survival readouts and five-item gathered inventory. Normal-input expedition then wins at 377.8 seconds with 74 health." },
+    { "file": "02-daylight-homestead.jpg", "scene": "Day 2 daylight: one wreck salvaged through normal play, a hearth upgraded with two glass and one ember, constructed refuge, bell snare and dew catcher, crafted spear and gathered inventory with original item glyphs." },
+    { "file": "03-rain-and-resolve.jpg", "scene": "Day 2 daylight rain: an actual close-range 26-damage spear hit on a brineback at the shoreline, constructed refuge visible above, gathered supplies and two fitted beacon lenses." },
+    { "file": "04-nightfall-vigil.jpg", "scene": "Day 2 first light, still dark and foggy: keeper lands an actual 26-damage strike on a fog strider near two hushlings and the lit saltglass hearth ward, with built refuge, snare, dew catcher, 100 health and gathered supplies." }
   ]
 }

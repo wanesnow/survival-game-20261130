@@ -31,6 +31,8 @@ A refuge within 120 paces also shelters your hearth from rain, reducing fuel con
 
 Your hearth slowly produces embers. At the old ferry beacon, craft and fit three saltglass lenses, then spend four driftwood to light its signal. The signal also wakes the fog: survive three telegraphed creature waves during the ferry's 24-second crossing. Save snares and a flare for the last defense. Failure has a restart; success has an ending. Your vigil autosaves locally and can be continued from the title screen.
 
+Keep within the visible beacon circle to guide the ferry; leaving it pauses the crossing, not your hunger or the creatures. The first signal wave wakes the **Orchard Crown**, an original three-eyed saltglass-and-root guardian. Its orange bell-stomp ellipse shows the exact danger area: sprint outside it, trap the Crown, or spend an ember on a flare. Ordinary fire cannot repel it; a tempered hearth slows it. Spear hits hurt it but do not interrupt its stomp, and hitting a trapped creature no longer wastes the trap's stun.
+
 Three original wrecks hold bundles of provisions and saltglass. Find them on your chart and hold E to salvage only when the tide is low. Opening a wreck wakes its brineback guardian. Spending the recovered glass on a saltglass hearth delays rescue, but the ward repels fog striders that can press through ordinary firelight. A ferry visibly approaches once your beacon is charged.
 
 All terrain, creatures, architecture, effects, interface, and synthesised sound are original procedural work. The game uses Canvas 2D, browser ES modules, and Web Audio, with no external game library or asset.
