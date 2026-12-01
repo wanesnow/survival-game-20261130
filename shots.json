@@ -2,9 +2,9 @@
   "game": "Lanternwake — The Salt Orchard",
   "method": "Unedited Chrome DevTools Page.captureScreenshot JPEGs, 1280x800, quality 88. Normal keyboard and mouse gameplay; no staged state or screenshot mode.",
   "images": [
-    { "file": "01-nightfall-vigil.jpg", "scene": "Day 1 night: illuminated hearth, reed refuge, dew catcher and partly spent snare; keeper with crafted spear, glowing hushling and brineback; health, hunger, warmth and gathered inventory visible." },
-    { "file": "02-daylight-homestead.jpg", "scene": "Day 2 daylight after surviving the first night: four constructed structures, nourishing dew, crafted spear, gathered supplies and a brineback on the neighboring shoal." },
-    { "file": "03-rain-and-resolve.jpg", "scene": "Day 2 rainy dusk: real close-range spear hit on a brineback, damage 26 and impact particles; constructed camp, gathered inventory, health, hunger and two fitted lenses visible." },
-    { "file": "04-the-ferry-signal.jpg", "scene": "Day 2 rainy night: three fitted lenses and a signal charged with exactly four driftwood illuminate the keeper and camp. The ferry rescue ending was subsequently reached through normal play." }
+    { "file": "01-nightfall-vigil.jpg", "scene": "Night defense outside the constructed saltglass hearth ward: keeper and an actual fog creature, upgraded camp, survival readouts, gathered supplies and beacon progression." },
+    { "file": "02-daylight-homestead.jpg", "scene": "Day 2 daylight: one wreck salvaged through normal play, a hearth upgraded with two glass and one ember, four constructed structures, dew catcher, crafted spear and gathered inventory." },
+    { "file": "03-rain-and-resolve.jpg", "scene": "Day 2 rain: actual close-range spear hit on a brineback in the tidal channel, damage 26, shoreline refuge, gathered inventory and two fitted lenses visible." },
+    { "file": "04-the-ferry-signal.jpg", "scene": "Night rescue: three lenses fitted, exactly four driftwood spent charging the signal, and a real lantern-lit ferry approaching across the water. The complete rescue ending was subsequently reached through normal play." }
   ]
 }

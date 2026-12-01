@@ -19,6 +19,7 @@ Open the local server in a desktop browser. No installation, network assets, eng
 - **Move:** WASD or arrows. **Sprint:** Shift. **Gather/tend:** hold E.
 - **Fight:** mouse to aim, click or hold Space to strike. **Eat:** F.
 - **Ember flare:** Q burns a rescue ember to push creatures back and warm you for four seconds.
+- **Temper hearth:** U beside a hearth spends 2 saltglass and 1 ember for a wider defensive ward.
 - **Craft:** 1–6 or the recipe buttons; click nearby dry ground to place a structure.
 - **Pause:** P/Esc. **Field guide:** H. **Chart:** Tab. **Sound:** M.
 
@@ -29,6 +30,8 @@ Build a hearth lantern and feed it driftwood to repel the fog. A reed refuge bes
 A refuge within 120 paces also shelters your hearth from rain, reducing fuel consumption. Orange rings telegraph enemy attacks: use the warning to sprint, strike, or burn an emergency flare. Light visibly reveals safe ground; creature eyes and edge markers warn you before the fog reaches you.
 
 Your hearth slowly produces embers. At the old ferry beacon, craft and fit three saltglass lenses, then spend four driftwood to light its signal. Survive until the ferryman answers. Failure has a restart; success has an ending. Your vigil autosaves locally and can be continued from the title screen.
+
+Three original wrecks hold bundles of provisions and saltglass. Find them on your chart and hold E to salvage only when the tide is low. Opening a wreck wakes its brineback guardian. Spending the recovered glass on a saltglass hearth delays rescue, but the ward repels fog striders that can press through ordinary firelight. A ferry visibly approaches once your beacon is charged.
 
 All terrain, creatures, architecture, effects, interface, and synthesised sound are original procedural work. The game uses Canvas 2D, browser ES modules, and Web Audio, with no external game library or asset.
 

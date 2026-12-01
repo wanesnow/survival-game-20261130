@@ -1,15 +1,16 @@
 import { CYCLE_SECONDS, RECIPES, ITEMS, clamp, distance } from './config.js';
 import { createSaltOrchard, landDepth, createCreature, closestInteractable } from './world.js';
+import { salvageAtLowTide, temperHearthWithSaltglass } from './exploration.js';
 
 export function createSurvivalState(seed) {
   return {
     world: createSaltOrchard(seed), mode: 'title', time: 0, day: 1, night: 0, weather: 'clear', tide: 0,
     player: { x: 1260, y: 1050, hp: 100, hunger: 92, warmth: 100, stamina: 100, lamp: 100, angle: -0.3, attack: 0, invulnerable: 0, walking: 0, spear: false },
     inventory: { wood: 2, reed: 1, berry: 2, glass: 0, coal: 0 },
-    build: null, preview: null, interact: null, gatherProgress: 0, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
+    build: null, preview: null, interact: null, gatherProgress: 0, gatherTarget: null, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
     message: 'The orchard is quiet. It will not stay that way.', messageTime: 6,
     journal: ['A ferryman still answers the old beacon. Three lenses should reach him.'],
-    stats: { gathered: 0, built: 0, defeated: 0, nights: 0 }, rescue: 0,
+    stats: { gathered: 0, built: 0, defeated: 0, nights: 0, salvaged: 0 }, rescue: 0,
   };
 }
 
@@ -98,6 +99,13 @@ export function burnEmberFlare(state, sound) {
   announce(state, 'Ember flare. Four seconds of breathing room; one less rescue ember.', sound, 'bell');
 }
 
+export function temperHearth(state, sound) {
+  if (state.mode !== 'playing') return;
+  const result = temperHearthWithSaltglass(state);
+  if (result.upgraded) burstParticles(state, result.position, '#c5fae1', 30);
+  announce(state, result.message, sound, result.upgraded ? 'bell' : '');
+}
+
 export function updateSurvival(state, input, delta, camera, sound) {
   if (state.mode !== 'playing') return;
   const player = state.player;
@@ -138,12 +146,15 @@ export function updateSurvival(state, input, delta, camera, sound) {
   if (nearShelter && nearFire && !walking && player.hunger > 25) { player.hp = clamp(player.hp + delta * 1.2, 0, 100); player.hunger = Math.max(0, player.hunger - delta * 0.09); }
   if (input.consume('KeyF')) eatSunfruit(state, sound);
   if (input.consume('KeyQ')) burnEmberFlare(state, sound);
+  if (input.consume('KeyU')) temperHearth(state, sound);
   for (const recipe of RECIPES) if (input.consume('Digit' + recipe.key)) selectCraft(state, recipe.id, sound);
   if (state.build && input.consume('Escape')) state.build = null;
   state.preview = state.build ? { x: input.mouse.active ? input.mouse.x + camera.x : player.x + 75, y: input.mouse.active ? input.mouse.y + camera.y : player.y + 35 } : null;
   if (state.build && input.mouse.down) { placeStructure(state, state.preview, sound); input.mouse.down = false; }
   if (!state.build && (input.mouse.down || input.keys.has('Space')) && player.attack <= 0 && player.stamina > 12) swingWeapon(state, sound);
   state.interact = closestInteractable(state);
+  const targetKey = state.interact ? `${state.interact.type}:${state.interact.x}:${state.interact.y}` : null;
+  if (targetKey !== state.gatherTarget) { state.gatherProgress = 0; state.gatherTarget = targetKey; }
   if (input.keys.has('KeyE')) interactWithOrchard(state, delta, sound);
   else state.gatherProgress = 0;
   updateStructures(state, delta);
@@ -163,7 +174,13 @@ export function updateSurvival(state, input, delta, camera, sound) {
 function interactWithOrchard(state, delta, sound) {
   const target = state.interact;
   if (!target) { state.gatherProgress = 0; return; }
-  const interval = target.type === 'node' ? 0.65 : 0.9;
+  if (target.type === 'salvage' && state.tide > target.ref.tideLimit) {
+    state.gatherProgress = 0;
+    const warning = 'The tide covers this wreck. Return when the water falls.';
+    if (state.message !== warning) announce(state, warning, sound, '');
+    return;
+  }
+  const interval = target.type === 'node' ? 0.65 : target.type === 'salvage' ? 1.4 : 0.9;
   state.gatherProgress += delta / interval;
   if (state.gatherProgress < 1) return;
   state.gatherProgress = 0;
@@ -175,6 +192,10 @@ function interactWithOrchard(state, delta, sound) {
     floatingText(state, target, '+1 ' + ITEMS[target.kind].name, ITEMS[target.kind].color);
     sound?.play('gather');
     if (state.stats.gathered === 1) announce(state, 'Gathered supplies. Press 1 to craft a hearth lantern.', sound, '');
+  } else if (target.type === 'salvage') {
+    const result = salvageAtLowTide(state, target.ref);
+    if (result.opened) { burstParticles(state, target, '#f4ce8a', 28); floatingText(state, target, 'SALVAGE RECOVERED', '#ffe2a7'); }
+    announce(state, result.message, sound, result.opened ? 'build' : '');
   } else if (target.type === 'beacon') {
     if (target.ref.lenses < 3) announce(state, 'Fit three beacon lenses [6]. Each needs 3 saltglass, 2 wood, 1 ember.', sound, '');
     else if (target.ref.charge >= 100) announce(state, 'The signal is lit. Keep your lantern alive until the ferry arrives.', sound, '');
@@ -195,7 +216,7 @@ function updateStructures(state, delta) {
   for (const structure of state.world.structures) {
     if (structure.kind === 'fire' && structure.fuel > 0) {
       const protectedFromRain = state.world.structures.some(shelter => shelter.kind === 'shelter' && distance(shelter, structure) < 120);
-      structure.fuel = Math.max(0, structure.fuel - delta * (state.weather === 'rain' && !protectedFromRain ? 0.43 : 0.28));
+      structure.fuel = Math.max(0, structure.fuel - delta * (state.weather === 'rain' && !protectedFromRain ? 0.43 : structure.ward ? 0.24 : 0.28));
       structure.timer += delta;
       if (structure.timer > 38) { structure.timer -= 38; state.inventory.coal++; floatingText(state, structure, '+1 ember', '#ffd386'); }
     }
@@ -250,12 +271,12 @@ function updateThreats(state, delta, sound) {
     if (enemy.hp <= 0 || enemy.stunned > 0) continue;
     let direction = Math.atan2(player.y - enemy.y, player.x - enemy.x);
     let speed = enemy.kind === 'crab' ? 43 : enemy.kind === 'moth' ? 73 : 62;
-    const nearestFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(enemy, structure) < 155 + structure.fuel * 0.35);
-    if (nearestFire && enemy.kind !== 'crab') {
+    const nearestFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(enemy, structure) < (structure.ward ? 235 : 155) + structure.fuel * 0.35);
+    if (nearestFire && enemy.kind !== 'crab' && (enemy.kind !== 'wraith' || nearestFire.ward)) {
       direction = Math.atan2(enemy.y - nearestFire.y, enemy.x - nearestFire.x) + Math.sin(enemy.phase) * 0.8;
       speed *= 0.85;
       enemy.retreat = 1;
-    } else enemy.retreat = 0;
+    } else { enemy.retreat = 0; if (nearestFire && enemy.kind === 'wraith') speed *= 0.6; }
     if (state.flare > 0 && distance(player, enemy) < 265) { direction = Math.atan2(enemy.y - player.y, enemy.x - player.x); speed *= 1.4; enemy.retreat = 1; }
     if (enemy.kind === 'crab' && distance(player, enemy) > 260) { direction = enemy.phase * 0.35; speed = 11; }
     if (enemy.kind === 'wraith' && Math.sin(enemy.phase) > 0.82) speed = 115;

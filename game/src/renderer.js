@@ -2,6 +2,7 @@ import { clamp, createRandom, ITEMS, distance, CYCLE_SECONDS } from './config.js
 import { landDepth } from './world.js';
 import { creatureName } from './survival.js';
 import { FirelightAndWeather } from './lighting.js';
+import { paintTideSalvageWreck, paintSaltglassHearthWard, paintApproachingFerry } from './scenery.js';
 
 export class SaltOrchardRenderer {
   constructor(canvas, world) {
@@ -39,11 +40,13 @@ export class SaltOrchardRenderer {
     this.paintWater(context, state);
     context.drawImage(this.terrain, 0, 0);
     this.paintTide(context, state);
+    paintApproachingFerry(context, state);
     this.paintWreck(context, 1210, 1280);
     const objects = [
       ...state.world.nodes.map(node => ({ y: node.y, kind: 'node', ref: node })),
       ...state.world.structures.map(structure => ({ y: structure.y, kind: 'structure', ref: structure })),
       ...state.world.enemies.map(enemy => ({ y: enemy.y, kind: 'enemy', ref: enemy })),
+      ...state.world.salvage.map(site => ({ y: site.y, kind: 'salvage', ref: site })),
       { y: state.world.beacon.y, kind: 'beacon', ref: state.world.beacon },
       { y: player.y, kind: 'player', ref: player },
     ].sort((first, second) => first.y - second.y);
@@ -54,6 +57,7 @@ export class SaltOrchardRenderer {
       if (object.kind === 'beacon') this.paintRescueBeacon(context, object.ref, state);
       if (object.kind === 'enemy') this.paintThreat(context, object.ref, state);
       if (object.kind === 'player') this.paintSurvivor(context, player, state);
+      if (object.kind === 'salvage') paintTideSalvageWreck(context, object.ref, state);
     }
     if (state.preview) this.paintBuildPreview(context, state);
     context.restore();
@@ -208,6 +212,7 @@ export class SaltOrchardRenderer {
     const { x, y, kind } = structure;
     ellipse(context, x, y + 8, kind === 'shelter' ? 68 : 37, kind === 'shelter' ? 26 : 15, '#203e3659');
     if (kind === 'fire') {
+      paintSaltglassHearthWard(context, structure, state);
       ellipse(context, x, y, 31, 15, '#534e40');
       for (let index = 0; index < 9; index++) { const angle = index / 9 * Math.PI * 2; ellipse(context, x + Math.cos(angle) * 30, y + Math.sin(angle) * 15, 7, 5, '#b2af8e'); }
       line(context, x - 23, y - 7, x + 17, y + 4, '#705338', 6);
@@ -315,7 +320,7 @@ export class SaltOrchardRenderer {
     const { x, y, kind } = enemy;
     const bob = Math.sin(enemy.phase) * (kind === 'crab' ? 1 : 4);
     ellipse(context, x, y + 3, kind === 'wraith' ? 26 : 23, 9, '#16383970');
-    context.save(); context.translate(x, y + bob);
+    context.save(); context.translate(x, y + bob); context.scale(kind === 'wraith' ? 1.38 : 1.18, kind === 'wraith' ? 1.38 : 1.18);
     if (enemy.hurt > 0) { context.shadowColor = '#ffffff'; context.shadowBlur = 9; }
     if (kind === 'crab') {
       for (let index = 0; index < 3; index++) {
@@ -387,7 +392,7 @@ export class SaltOrchardRenderer {
     };
     for (const structure of state.world.structures) {
       if (!this.visible(structure, 100)) continue;
-      const label = structure.kind === 'fire' ? 'HEARTH LANTERN' : structure.kind === 'shelter' ? 'REED REFUGE' : structure.kind === 'snare' ? 'BELL SNARE' : 'DEW CATCHER';
+      const label = structure.kind === 'fire' ? structure.ward ? 'SALTGLASS HEARTH' : 'HEARTH LANTERN' : structure.kind === 'shelter' ? 'REED REFUGE' : structure.kind === 'snare' ? 'BELL SNARE' : 'DEW CATCHER';
       const detail = structure.kind === 'fire' ? `FIRELIGHT ${Math.ceil(structure.fuel)}%` : structure.kind === 'shelter' ? 'SHELTER BUILT' : structure.kind === 'snare' ? `${structure.charges} CHARGES` : `${structure.dew} / 3 SWEET DEW`;
       drawPlaque(structure.x, structure.y + 34, label, detail, '#e6d5a3', 130);
     }
@@ -396,16 +401,16 @@ export class SaltOrchardRenderer {
     for (const enemy of state.world.enemies) {
       if (distance(enemy, state.player) < 330 && this.visible(enemy)) {
         context.font = 'bold 10px sans-serif'; context.fillStyle = enemy.stunned > 0.5 ? '#ffe3a6' : '#c9e0d5';
-        context.fillText(creatureName(enemy.kind).toUpperCase(), enemy.x, enemy.y - (enemy.kind === 'wraith' ? 85 : 57));
+        context.fillText(creatureName(enemy.kind).toUpperCase(), enemy.x, enemy.y - (enemy.kind === 'wraith' ? 113 : 66));
         const maximum = enemy.kind === 'crab' ? 36 : enemy.kind === 'wraith' ? 56 : 22;
         context.fillStyle = '#163131'; context.fillRect(enemy.x - 18, enemy.y - 49, 36, 3);
         context.fillStyle = enemy.kind === 'crab' ? '#d8b681' : '#96d0c7'; context.fillRect(enemy.x - 18, enemy.y - 49, 36 * clamp(enemy.hp / maximum, 0, 1), 3);
       }
     }
     const target = state.interact;
-    if (target && !state.build && (target.type === 'node' || state.gatherProgress > 0)) {
+    if (target && !state.build && (target.type === 'node' || target.type === 'salvage' || state.gatherProgress > 0)) {
       const y = state.player.y + 57;
-      const label = target.type === 'node' ? 'E  GATHER ' + ITEMS[target.kind].name.toUpperCase() : target.type === 'beacon' ? 'E  TEND BEACON' : target.kind === 'fire' ? 'E  FEED DRIFTWOOD' : target.kind === 'still' ? 'E  COLLECT DEW' : target.kind === 'snare' ? 'E  REARM' : 'REST BESIDE HEARTH';
+      const label = target.type === 'node' ? 'E  GATHER ' + ITEMS[target.kind].name.toUpperCase() : target.type === 'salvage' ? state.tide > target.ref.tideLimit ? 'WAIT FOR LOW TIDE' : 'E  SALVAGE SUPPLIES' : target.type === 'beacon' ? 'E  TEND BEACON' : target.kind === 'fire' ? 'E  FEED DRIFTWOOD' : target.kind === 'still' ? 'E  COLLECT DEW' : target.kind === 'snare' ? 'E  REARM' : 'REST BESIDE HEARTH';
       drawPlaque(state.player.x, y, label, target.type === 'node' ? target.ref.remaining + ' remaining' : '', '#f5e4b5', 172);
       if (state.gatherProgress > 0) {
         context.beginPath(); context.arc(target.x, target.y - 12, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * state.gatherProgress); context.strokeStyle = '#ffe5a7'; context.lineWidth = 3; context.stroke();

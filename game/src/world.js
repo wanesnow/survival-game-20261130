@@ -17,7 +17,11 @@ export function createSaltOrchard(seed = 7319) {
       return { x: island.x + Math.cos(angle) * island.rx * ripple, y: island.y + Math.sin(angle) * island.ry * ripple };
     });
   }
-  const world = { seed, islands, nodes: [], decorations: [], enemies: [], structures: [], particles: [], texts: [], beacon: { x: 1350, y: 860, lenses: 0, charge: 0 }, random, width: WORLD_WIDTH, height: WORLD_HEIGHT };
+  const world = { seed, islands, nodes: [], decorations: [], enemies: [], structures: [], particles: [], texts: [], salvage: [
+    { name: 'The Reed Courier', x: 1480, y: 1255, tideLimit: 0.6, opened: false, supplies: { wood: 4, reed: 3, glass: 3 } },
+    { name: 'The Sunfruit Skiff', x: 835, y: 790, tideLimit: 0.6, opened: false, supplies: { wood: 3, berry: 4, glass: 3 } },
+    { name: 'The Glass Pilgrim', x: 1710, y: 930, tideLimit: 0.6, opened: false, supplies: { wood: 5, reed: 2, glass: 5 } },
+  ], beacon: { x: 1350, y: 860, lenses: 0, charge: 0 }, random, width: WORLD_WIDTH, height: WORLD_HEIGHT };
   let serial = 0;
   for (const island of islands) {
     for (let index = 0; index < 33; index++) {
@@ -25,7 +29,7 @@ export function createSaltOrchard(seed = 7319) {
       const radius = Math.sqrt(random()) * 0.87;
       const x = island.x + Math.cos(angle) * island.rx * radius;
       const y = island.y + Math.sin(angle) * island.ry * radius;
-      if (Math.hypot(x - 1260, y - 1050) < 115 || Math.hypot(x - 1350, y - 860) < 100) continue;
+      if (Math.hypot(x - 1260, y - 1050) < 115 || Math.hypot(x - 1350, y - 860) < 100 || world.salvage.some(site => Math.hypot(x - site.x, y - site.y) < 72)) continue;
       const kind = island.name === 'GLASS SHOAL' ? (index % 3 === 0 ? 'wood' : 'glass') : ['wood', 'reed', 'berry', 'wood', 'reed', 'glass'][index % 6];
       world.nodes.push({ id: serial++, kind, x, y, remaining: kind === 'wood' ? 4 : 3, harvest: 0, variation: random(), respawn: 0 });
     }
@@ -57,6 +61,7 @@ export function closestInteractable(state) {
   const player = state.player;
   const choices = state.world.nodes.filter(node => node.remaining > 0).map(node => ({ ...node, type: 'node', ref: node }));
   for (const structure of state.world.structures) choices.push({ ...structure, type: 'structure', ref: structure });
+  for (const site of state.world.salvage) if (!site.opened) choices.push({ ...site, type: 'salvage', ref: site });
   choices.push({ ...state.world.beacon, type: 'beacon', ref: state.world.beacon });
   let nearest = null;
   let nearestDistance = 78;

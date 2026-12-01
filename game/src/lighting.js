@@ -1,4 +1,5 @@
 import { clamp, distance } from './config.js';
+import { approachingFerryPosition } from './scenery.js';
 
 export class FirelightAndWeather {
   constructor() {
@@ -17,14 +18,18 @@ export class FirelightAndWeather {
     const lights = [];
     for (const structure of state.world.structures) {
       if (structure.kind !== 'fire' || structure.fuel <= 0) continue;
-      const radius = 155 + structure.fuel * 0.42;
+      const radius = (structure.ward ? 235 : 155) + structure.fuel * 0.42;
       const flicker = 1 + Math.sin(state.time * 7.3 + structure.x) * 0.025;
-      lights.push({ x: structure.x - camera.x, y: structure.y - camera.y - 17, radius: radius * flicker, strength: 0.96, color: '#ffc47b' });
+      lights.push({ x: structure.x - camera.x, y: structure.y - camera.y - 17, radius: radius * flicker, strength: 0.96, color: structure.ward ? '#ffe0a0' : '#ffc47b' });
     }
     const player = state.player;
     if (player.lamp > 0) lights.push({ x: player.x - camera.x + 18, y: player.y - camera.y - 14, radius: 76 + player.lamp * 0.45, strength: 0.76, color: '#ffe0a0' });
     const beacon = state.world.beacon;
     if (beacon.lenses > 0) lights.push({ x: beacon.x - camera.x, y: beacon.y - camera.y - 112, radius: 52 + beacon.charge * 1.5, strength: beacon.charge > 0 ? 0.95 : 0.46, color: '#e1eab7' });
+    if (beacon.charge >= 100) {
+      const ferry = approachingFerryPosition(state);
+      lights.push({ x: ferry.x + 66 - camera.x, y: ferry.y - 21 - camera.y, radius: 140, strength: 0.95, color: '#ffe3a3' });
+    }
     if (state.flare > 0) lights.push({ x: player.x - camera.x, y: player.y - camera.y - 28, radius: 140 + state.flare * 45, strength: 0.97, color: '#ffe5a8' });
     for (const light of lights) {
       const gradient = veil.createRadialGradient(light.x, light.y, 0, light.x, light.y, light.radius);
@@ -90,7 +95,7 @@ export class FirelightAndWeather {
     context.save(); context.shadowColor = '#b8ffe4'; context.shadowBlur = 8;
     for (const enemy of state.world.enemies) {
       if (enemy.kind === 'crab' || distance(state.player, enemy) > 600) continue;
-      const y = enemy.y - camera.y - (enemy.kind === 'wraith' ? 42 : 22) + Math.sin(enemy.phase) * 4;
+      const y = enemy.y - camera.y - (enemy.kind === 'wraith' ? 58 : 26) + Math.sin(enemy.phase) * 4;
       for (const offset of [-4, 4]) { context.fillStyle = '#d2ffe3'; context.beginPath(); context.ellipse(enemy.x - camera.x + offset, y, 1.8, 2.5, 0, 0, Math.PI * 2); context.fill(); }
       context.globalAlpha = clamp(0.18 + state.night * 0.12, 0, 1);
       context.strokeStyle = '#9ad8cb'; context.lineWidth = 1;
