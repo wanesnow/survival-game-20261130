@@ -2,9 +2,9 @@
   "game": "Lanternwake — The Salt Orchard",
   "method": "Unedited Chrome DevTools Page.captureScreenshot JPEGs, 1280x800, quality 88. Normal keyboard and mouse gameplay; no staged state or screenshot mode.",
   "images": [
-    { "file": "01-nightfall-vigil.jpg", "scene": "Day 3 night: keeper defending the constructed homestead; bell snare catches a fog strider; hearth, refuge, dew catcher, health, hunger, inventory and two fitted lenses visible." },
-    { "file": "02-daylight-homestead.jpg", "scene": "Day 3 daylight and rain: gathered supplies, crafted spear, completed homestead, brineback, survival readouts and rescue progression." },
-    { "file": "03-rain-and-resolve.jpg", "scene": "A real spear attack during rain; brinebacks, damage/pickup feedback, gathered resources and built homestead on screen." },
-    { "file": "04-the-ferry-signal.jpg", "scene": "Night rescue signal: three lenses fitted, beacon charged using four driftwood; threat and lit homestead visible. The rescue ending was then verified through normal play." }
+    { "file": "01-nightfall-vigil.jpg", "scene": "Day 1 night: illuminated hearth, reed refuge, dew catcher and partly spent snare; keeper with crafted spear, glowing hushling and brineback; health, hunger, warmth and gathered inventory visible." },
+    { "file": "02-daylight-homestead.jpg", "scene": "Day 2 daylight after surviving the first night: four constructed structures, nourishing dew, crafted spear, gathered supplies and a brineback on the neighboring shoal." },
+    { "file": "03-rain-and-resolve.jpg", "scene": "Day 2 rainy dusk: real close-range spear hit on a brineback, damage 26 and impact particles; constructed camp, gathered inventory, health, hunger and two fitted lenses visible." },
+    { "file": "04-the-ferry-signal.jpg", "scene": "Day 2 rainy night: three fitted lenses and a signal charged with exactly four driftwood illuminate the keeper and camp. The ferry rescue ending was subsequently reached through normal play." }
   ]
 }

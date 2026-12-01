@@ -36,6 +36,8 @@ export class KeeperInterface {
     this.elements.message.classList.toggle('faded', state.messageTime <= 0);
     this.elements['build-notice'].classList.toggle('hidden', !state.build);
     this.elements['danger-notice'].classList.toggle('hidden', state.night < 0.5);
+    this.elements['flare-readout'].textContent = state.flare > 0 ? 'EMBER FLARE · THE FOG FALLS BACK' : state.flareCooldown > 0 ? `Q · LANTERN SETTLING ${Math.ceil(state.flareCooldown)}s` : `Q · EMBER FLARE · ${state.inventory.coal} EMBERS`;
+    this.elements['flare-readout'].classList.toggle('ready', state.inventory.coal > 0 && state.flareCooldown <= 0);
     this.elements.equipment.textContent = player.spear ? 'SALTGLASS SPEAR EQUIPPED' : 'DRIFTWOOD HATCHET';
     this.elements['sound-button'].textContent = this.sound.muted ? '♩' : '♫';
     const inventoryKey = JSON.stringify(state.inventory) + state.build + player.spear;

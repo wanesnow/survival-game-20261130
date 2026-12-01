@@ -50,7 +50,7 @@ export function landDepth(world, x, y) {
 }
 
 export function createCreature(kind, x, y, random) {
-  return { kind, x, y, originX: x, originY: y, hp: kind === 'wraith' ? 56 : kind === 'crab' ? 36 : 22, phase: random() * 6.28, attack: 0, stunned: 0, hurt: 0, retreat: 0 };
+  return { kind, x, y, originX: x, originY: y, hp: kind === 'wraith' ? 56 : kind === 'crab' ? 36 : 22, phase: random() * 6.28, attack: 0, windup: 0, stunned: 0, hurt: 0, retreat: 0 };
 }
 
 export function closestInteractable(state) {

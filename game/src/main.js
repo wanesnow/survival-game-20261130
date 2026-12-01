@@ -38,7 +38,7 @@ function loadVigil() {
     const saved = JSON.parse(localStorage.getItem('lanternwake-vigil-v1'));
     if (!saved || !saved.player || !saved.world || saved.player.hp <= 0 || saved.mode === 'won') { startVigil(); return; }
     const fresh = createSurvivalState(saved.world.seed);
-    state = { ...fresh, ...saved, world: { ...fresh.world, ...saved.world, random: fresh.world.random }, mode: 'playing', build: null, interact: null, preview: null };
+    state = { ...fresh, ...saved, world: { ...fresh.world, ...saved.world, random: fresh.world.random, enemies: saved.world.enemies.map(enemy => ({ windup: 0, ...enemy })) }, mode: 'playing', build: null, interact: null, preview: null };
     renderer = new SaltOrchardRenderer(canvas, state.world);
     ui.setState(state);
     sound.wake();
@@ -75,5 +75,5 @@ function advanceAndPaint(now) {
   requestAnimationFrame(advanceAndPaint);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseVigil(); });
-window.lanternwake = Object.freeze({ inspect: () => JSON.parse(JSON.stringify({ mode: state.mode, time: state.time, day: state.day, night: state.night, weather: state.weather, player: state.player, inventory: state.inventory, stats: state.stats, structures: state.world.structures, nodes: state.world.nodes, enemies: state.world.enemies, beacon: state.world.beacon, camera: renderer.camera })) });
+window.lanternwake = Object.freeze({ inspect: () => JSON.parse(JSON.stringify({ mode: state.mode, time: state.time, day: state.day, night: state.night, weather: state.weather, flare: state.flare, flareCooldown: state.flareCooldown, player: state.player, inventory: state.inventory, stats: state.stats, structures: state.world.structures, nodes: state.world.nodes, enemies: state.world.enemies, beacon: state.world.beacon, camera: renderer.camera })) });
 requestAnimationFrame(advanceAndPaint);

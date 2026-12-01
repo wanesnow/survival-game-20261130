@@ -6,7 +6,7 @@ export function createSurvivalState(seed) {
     world: createSaltOrchard(seed), mode: 'title', time: 0, day: 1, night: 0, weather: 'clear', tide: 0,
     player: { x: 1260, y: 1050, hp: 100, hunger: 92, warmth: 100, stamina: 100, lamp: 100, angle: -0.3, attack: 0, invulnerable: 0, walking: 0, spear: false },
     inventory: { wood: 2, reed: 1, berry: 2, glass: 0, coal: 0 },
-    build: null, preview: null, interact: null, gatherProgress: 0, spawnClock: 12, shake: 0, savedAt: 0,
+    build: null, preview: null, interact: null, gatherProgress: 0, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
     message: 'The orchard is quiet. It will not stay that way.', messageTime: 6,
     journal: ['A ferryman still answers the old beacon. Three lenses should reach him.'],
     stats: { gathered: 0, built: 0, defeated: 0, nights: 0 }, rescue: 0,
@@ -78,6 +78,26 @@ export function eatSunfruit(state, sound) {
   announce(state, warmMeal ? 'Warm sunfruit. +34 food, +12 health.' : 'Sunfruit eaten. +24 food, +3 health.', sound, 'eat');
 }
 
+export function burnEmberFlare(state, sound) {
+  if (state.flareCooldown > 0) { announce(state, 'Let the lantern settle before another flare.', sound, ''); return; }
+  if (state.inventory.coal < 1) { announce(state, 'A flare needs one ember. Your hearth makes them slowly.', sound, ''); return; }
+  state.inventory.coal--;
+  state.flare = 4;
+  state.flareCooldown = 12;
+  state.player.warmth = clamp(state.player.warmth + 15, 0, 100);
+  state.shake = 3;
+  for (const enemy of state.world.enemies) {
+    if (distance(state.player, enemy) > 220) continue;
+    const angle = Math.atan2(enemy.y - state.player.y, enemy.x - state.player.x);
+    enemy.x += Math.cos(angle) * 48;
+    enemy.y += Math.sin(angle) * 48;
+    enemy.stunned = 1.4;
+    enemy.windup = 0;
+  }
+  burstParticles(state, state.player, '#ffe2a1', 32);
+  announce(state, 'Ember flare. Four seconds of breathing room; one less rescue ember.', sound, 'bell');
+}
+
 export function updateSurvival(state, input, delta, camera, sound) {
   if (state.mode !== 'playing') return;
   const player = state.player;
@@ -92,6 +112,8 @@ export function updateSurvival(state, input, delta, camera, sound) {
   if (oldNight > 0.3 && state.night <= 0.3) { state.stats.nights++; announce(state, 'Dawn. You kept the light alive.', sound, 'bell'); }
   state.messageTime = Math.max(0, state.messageTime - delta);
   state.shake = Math.max(0, state.shake - delta * 18);
+  state.flare = Math.max(0, state.flare - delta);
+  state.flareCooldown = Math.max(0, state.flareCooldown - delta);
   player.attack = Math.max(0, player.attack - delta);
   player.invulnerable = Math.max(0, player.invulnerable - delta);
   const move = input.movement();
@@ -105,7 +127,7 @@ export function updateSurvival(state, input, delta, camera, sound) {
   player.stamina = clamp(player.stamina + (sprinting ? -22 : 18) * delta, 0, 100);
   if (input.mouse.active) player.angle = Math.atan2(input.mouse.y + camera.y - player.y, input.mouse.x + camera.x - player.x);
   else if (walking) player.angle = Math.atan2(move.y, move.x);
-  player.hunger = clamp(player.hunger - delta * (sprinting ? 0.13 : 0.085), 0, 100);
+  player.hunger = clamp(player.hunger - delta * (sprinting ? 0.2 : 0.115), 0, 100);
   const nearFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(player, structure) < 150);
   const nearShelter = state.world.structures.find(structure => structure.kind === 'shelter' && distance(player, structure) < 90);
   const cold = wet || (state.night > 0.4 && !nearFire) || (state.weather === 'rain' && !nearShelter);
@@ -115,6 +137,7 @@ export function updateSurvival(state, input, delta, camera, sound) {
   if (player.hunger === 0 || player.warmth === 0) player.hp = Math.max(0, player.hp - delta * 1.4);
   if (nearShelter && nearFire && !walking && player.hunger > 25) { player.hp = clamp(player.hp + delta * 1.2, 0, 100); player.hunger = Math.max(0, player.hunger - delta * 0.09); }
   if (input.consume('KeyF')) eatSunfruit(state, sound);
+  if (input.consume('KeyQ')) burnEmberFlare(state, sound);
   for (const recipe of RECIPES) if (input.consume('Digit' + recipe.key)) selectCraft(state, recipe.id, sound);
   if (state.build && input.consume('Escape')) state.build = null;
   state.preview = state.build ? { x: input.mouse.active ? input.mouse.x + camera.x : player.x + 75, y: input.mouse.active ? input.mouse.y + camera.y : player.y + 35 } : null;
@@ -154,6 +177,7 @@ function interactWithOrchard(state, delta, sound) {
     if (state.stats.gathered === 1) announce(state, 'Gathered supplies. Press 1 to craft a hearth lantern.', sound, '');
   } else if (target.type === 'beacon') {
     if (target.ref.lenses < 3) announce(state, 'Fit three beacon lenses [6]. Each needs 3 saltglass, 2 wood, 1 ember.', sound, '');
+    else if (target.ref.charge >= 100) announce(state, 'The signal is lit. Keep your lantern alive until the ferry arrives.', sound, '');
     else if (state.inventory.wood > 0) { state.inventory.wood--; target.ref.charge = clamp(target.ref.charge + 25, 0, 100); floatingText(state, target, 'Signal +25', '#ffdc98'); sound?.play('bell'); }
     else announce(state, 'The signal needs driftwood. Four pieces will call the ferryman.', sound, '');
   } else if (target.kind === 'fire') {
@@ -170,7 +194,8 @@ function interactWithOrchard(state, delta, sound) {
 function updateStructures(state, delta) {
   for (const structure of state.world.structures) {
     if (structure.kind === 'fire' && structure.fuel > 0) {
-      structure.fuel = Math.max(0, structure.fuel - delta * (state.weather === 'rain' ? 0.43 : 0.28));
+      const protectedFromRain = state.world.structures.some(shelter => shelter.kind === 'shelter' && distance(shelter, structure) < 120);
+      structure.fuel = Math.max(0, structure.fuel - delta * (state.weather === 'rain' && !protectedFromRain ? 0.43 : 0.28));
       structure.timer += delta;
       if (structure.timer > 38) { structure.timer -= 38; state.inventory.coal++; floatingText(state, structure, '+1 ember', '#ffd386'); }
     }
@@ -217,6 +242,9 @@ function updateThreats(state, delta, sound) {
   for (const enemy of state.world.enemies) {
     enemy.phase += delta * (enemy.kind === 'moth' ? 7 : 2);
     enemy.attack = Math.max(0, enemy.attack - delta);
+    const oldWindup = enemy.windup || 0;
+    enemy.windup = Math.max(0, oldWindup - delta);
+    const striking = oldWindup > 0 && enemy.windup === 0;
     enemy.hurt = Math.max(0, enemy.hurt - delta);
     enemy.stunned = Math.max(0, enemy.stunned - delta);
     if (enemy.hp <= 0 || enemy.stunned > 0) continue;
@@ -228,8 +256,11 @@ function updateThreats(state, delta, sound) {
       speed *= 0.85;
       enemy.retreat = 1;
     } else enemy.retreat = 0;
+    if (state.flare > 0 && distance(player, enemy) < 265) { direction = Math.atan2(enemy.y - player.y, enemy.x - player.x); speed *= 1.4; enemy.retreat = 1; }
     if (enemy.kind === 'crab' && distance(player, enemy) > 260) { direction = enemy.phase * 0.35; speed = 11; }
-    if (enemy.kind === 'wraith' && Math.sin(enemy.phase) > 0.82) speed = 150;
+    if (enemy.kind === 'wraith' && Math.sin(enemy.phase) > 0.82) speed = 115;
+    if (enemy.windup > 0) speed *= 0.12;
+    if (distance(player, enemy) < 62 && enemy.attack <= 0 && !enemy.retreat && enemy.windup === 0 && !striking) { enemy.windup = enemy.kind === 'wraith' ? 0.7 : 0.5; enemy.attack = 1.7; }
     enemy.x += Math.cos(direction) * speed * delta;
     enemy.y += Math.sin(direction) * speed * delta;
     for (const structure of state.world.structures) {
@@ -237,10 +268,10 @@ function updateThreats(state, delta, sound) {
         structure.charges--; enemy.stunned = 5; enemy.hp -= 12; burstParticles(state, enemy, '#ffd798', 22); announce(state, 'Bell snare caught a ' + creatureName(enemy.kind) + '!', sound, 'bell');
       }
     }
-    if (distance(player, enemy) < 34 && enemy.attack <= 0 && player.invulnerable <= 0) {
+    if (striking && distance(player, enemy) < 65 && !enemy.retreat && player.invulnerable <= 0) {
       player.hp = Math.max(0, player.hp - (enemy.kind === 'wraith' ? 18 : enemy.kind === 'crab' ? 11 : 8));
       player.invulnerable = 1;
-      enemy.attack = 1.5;
+      enemy.windup = 0;
       player.x += Math.cos(direction) * 15;
       player.y += Math.sin(direction) * 15;
       state.shake = 7;

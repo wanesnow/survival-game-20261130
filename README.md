@@ -18,12 +18,15 @@ Open the local server in a desktop browser. No installation, network assets, eng
 
 - **Move:** WASD or arrows. **Sprint:** Shift. **Gather/tend:** hold E.
 - **Fight:** mouse to aim, click or hold Space to strike. **Eat:** F.
+- **Ember flare:** Q burns a rescue ember to push creatures back and warm you for four seconds.
 - **Craft:** 1–6 or the recipe buttons; click nearby dry ground to place a structure.
 - **Pause:** P/Esc. **Field guide:** H. **Chart:** Tab. **Sound:** M.
 
 A day lasts three minutes. Daylight is for gathering; dusk is your warning to prepare. Night wakes hushlings and fog striders, while rising tides slow water crossings and rain burns fuel faster.
 
 Build a hearth lantern and feed it driftwood to repel the fog. A reed refuge beside a lit hearth lets you rest and heal, spending food. Sunfruit cooked by the hearth restores more hunger and health than a cold meal. Craft a spear for reach, bell snares for crowd control, and a dew catcher for renewable provisions.
+
+A refuge within 120 paces also shelters your hearth from rain, reducing fuel consumption. Orange rings telegraph enemy attacks: use the warning to sprint, strike, or burn an emergency flare. Light visibly reveals safe ground; creature eyes and edge markers warn you before the fog reaches you.
 
 Your hearth slowly produces embers. At the old ferry beacon, craft and fit three saltglass lenses, then spend four driftwood to light its signal. Survive until the ferryman answers. Failure has a restart; success has an ending. Your vigil autosaves locally and can be continued from the title screen.
 

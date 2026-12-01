@@ -1,12 +1,14 @@
 import { clamp, createRandom, ITEMS, distance, CYCLE_SECONDS } from './config.js';
 import { landDepth } from './world.js';
 import { creatureName } from './survival.js';
+import { FirelightAndWeather } from './lighting.js';
 
 export class SaltOrchardRenderer {
   constructor(canvas, world) {
     this.canvas = canvas;
     this.context = canvas.getContext('2d', { alpha: false });
     this.camera = { x: 760, y: 625 };
+    this.lighting = new FirelightAndWeather();
     this.terrain = document.createElement('canvas');
     this.terrain.width = world.width;
     this.terrain.height = world.height;
@@ -25,7 +27,8 @@ export class SaltOrchardRenderer {
     this.resize();
     const context = this.context;
     const player = state.player;
-    const goalX = player.x - this.width * (this.width > 1000 ? 0.39 : 0.46);
+    const lookAhead = state.mode === 'playing' ? Math.cos(player.angle) * 38 : 0;
+    const goalX = player.x - this.width * (this.width > 1000 ? 0.41 : 0.46) + lookAhead;
     const goalY = player.y - this.height * 0.53;
     const smoothing = 1 - Math.exp(-delta * 7);
     this.camera.x += (goalX - this.camera.x) * smoothing;
@@ -54,7 +57,7 @@ export class SaltOrchardRenderer {
     }
     if (state.preview) this.paintBuildPreview(context, state);
     context.restore();
-    this.paintNightAndWeather(context, state);
+    this.lighting.paintNightVeil(context, state, this.camera, this.width, this.height);
     context.save();
     context.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.paintWorldReadouts(context, state);
@@ -62,6 +65,7 @@ export class SaltOrchardRenderer {
     context.restore();
     this.paintVignette(context);
     this.paintCompass(context, state);
+    this.paintThreatWarnings(context, state);
   }
   visible(position, padding = 70) {
     return position.x > this.camera.x - padding && position.x < this.camera.x + this.width + padding && position.y > this.camera.y - padding && position.y < this.camera.y + this.height + padding;
@@ -79,7 +83,7 @@ export class SaltOrchardRenderer {
       context.fillStyle = '#b5ac89'; context.fill();
       context.save(); context.translate(0, -8); smoothIsland(context, island.points);
       const gradient = context.createLinearGradient(island.x - island.rx, island.y - island.ry, island.x, island.y + island.ry);
-      gradient.addColorStop(0, '#9aa17c'); gradient.addColorStop(0.6, island.color); gradient.addColorStop(1, '#627967');
+      gradient.addColorStop(0, '#acb187'); gradient.addColorStop(0.6, island.color); gradient.addColorStop(1, '#657d69');
       context.fillStyle = gradient; context.fill(); context.restore();
       context.lineWidth = 2; context.strokeStyle = '#a8b895'; context.stroke();
       context.save(); smoothIsland(context, island.points); context.clip();
@@ -273,7 +277,7 @@ export class SaltOrchardRenderer {
   paintSurvivor(context, player, state) {
     context.save();
     context.translate(player.x, player.y);
-    context.scale(1.24, 1.24);
+    context.scale(1.36, 1.36);
     const x = 0;
     const y = 0;
     const step = Math.sin(player.walking) * 3;
@@ -328,8 +332,9 @@ export class SaltOrchardRenderer {
       ellipse(context, -6, -27, 2.5, 2.5, '#fff1ac'); ellipse(context, 7, -27, 2.5, 2.5, '#fff1ac');
     } else if (kind === 'moth') {
       const spread = 27 + Math.sin(enemy.phase * 2) * 7;
-      polygon(context, [[-4, -21], [-spread, -42], [-spread - 9, -11], [-18, -6], [-6, 0]], '#355661', '#6a9193', 1.3);
-      polygon(context, [[4, -21], [spread, -42], [spread + 9, -11], [18, -6], [6, 0]], '#405b68', '#799d9c', 1.3);
+      polygon(context, [[-4, -21], [-spread, -42], [-spread - 9, -11], [-18, -6], [-6, 0]], '#405e6d', '#9ac5bb', 1.6);
+      polygon(context, [[4, -21], [spread, -42], [spread + 9, -11], [18, -6], [6, 0]], '#54737b', '#a2c9b7', 1.6);
+      ellipse(context, -spread * 0.6, -25, 5, 7, '#b8d1a37d'); ellipse(context, spread * 0.6, -25, 5, 7, '#b8d1a37d');
       line(context, -6, -16, -spread, -30, '#83bfbb', 1); line(context, 6, -16, spread, -30, '#83bfbb', 1);
       ellipse(context, 0, -15, 9, 17, '#1b343f');
       ellipse(context, -4, -22, 2.5, 3, '#b9fff0'); ellipse(context, 4, -22, 2.5, 3, '#b9fff0');
@@ -342,11 +347,17 @@ export class SaltOrchardRenderer {
       polygon(context, [[0, -70], [-9, -41], [0, -27], [9, -41]], '#82bcb2');
       ellipse(context, -4, -42, 2, 3, '#dcffe7'); ellipse(context, 4, -42, 2, 3, '#dcffe7');
       line(context, -12, -48, -31, -65, '#81a7a0', 2); line(context, 12, -48, 31, -65, '#81a7a0', 2);
+      line(context, -24, -59, -20, -78, '#aac3ab', 2); line(context, 24, -59, 20, -78, '#aac3ab', 2);
+      line(context, -24, -60, -40, -69, '#8aaea5', 2); line(context, 24, -60, 40, -69, '#8aaea5', 2);
       radialLight(context, 0, -43, 32, '#89e8db1c');
     }
     if (enemy.stunned > 0.5) {
       context.strokeStyle = '#ffd896'; context.lineWidth = 1.5;
       context.beginPath(); context.ellipse(0, -50, 18, 5, 0, 0, 6.28); context.stroke(); ellipse(context, Math.cos(state.time * 5) * 18, -50 + Math.sin(state.time * 5) * 5, 2, 2, '#ffe4ad');
+    }
+    if (enemy.windup > 0) {
+      context.strokeStyle = '#f8a779'; context.lineWidth = 2;
+      context.beginPath(); context.ellipse(0, 3, 31 + enemy.windup * 16, 13 + enemy.windup * 7, 0, 0, Math.PI * 2); context.stroke();
     }
     context.restore();
   }
@@ -357,45 +368,6 @@ export class SaltOrchardRenderer {
     this.paintBuiltStructure(context, { ...position, kind: state.build, fuel: 90 }, state);
     ellipse(context, position.x, position.y + 8, 52, 24, valid ? '#c5f2bf25' : '#fc957525', valid ? '#c5f2bf' : '#fc9575', 2);
     context.restore();
-  }
-  paintNightAndWeather(context, state) {
-    const darkness = state.night * 0.59 + (state.weather === 'rain' ? 0.1 : 0);
-    context.fillStyle = `rgba(10, 25, 43, ${darkness})`;
-    context.fillRect(0, 0, this.width, this.height);
-    if (state.night > 0.08) {
-      context.save(); context.globalCompositeOperation = 'screen';
-      for (const structure of state.world.structures) {
-        if (structure.kind === 'fire' && structure.fuel > 0 && this.visible(structure, 200)) {
-          const flicker = 1 + Math.sin(state.time * 8) * 0.03;
-          radialLight(context, structure.x - this.camera.x, structure.y - this.camera.y - 30, (150 + structure.fuel * 0.35) * flicker, '#e4a24680');
-          radialLight(context, structure.x - this.camera.x, structure.y - this.camera.y - 30, 58, '#ffd38a78');
-        }
-      }
-      if (state.player.lamp > 0) radialLight(context, state.player.x - this.camera.x + 17, state.player.y - this.camera.y - 15, 90, '#d5b77830');
-      if (state.world.beacon.lenses > 0) radialLight(context, state.world.beacon.x - this.camera.x, state.world.beacon.y - this.camera.y - 112, 55 + state.world.beacon.charge, '#c9cf9340');
-      context.restore();
-    }
-    const fogAmount = state.weather === 'fog' ? 0.065 : state.weather === 'rain' ? 0.045 : 0.027;
-    for (let index = 0; index < 7; index++) {
-      const fogX = (index * 270 + state.time * (index % 2 ? 4 : -3)) % (this.width + 500) - 250;
-      const fogY = 120 + index * 100 + Math.sin(state.time * 0.05 + index) * 45;
-      const mist = context.createRadialGradient(fogX, fogY, 5, fogX, fogY, 230);
-      mist.addColorStop(0, `rgba(188, 218, 204, ${fogAmount})`); mist.addColorStop(1, 'rgba(188, 218, 204, 0)');
-      context.fillStyle = mist; context.fillRect(fogX - 230, fogY - 230, 460, 460);
-    }
-    if (state.weather === 'rain') {
-      context.strokeStyle = '#c7ded252'; context.lineWidth = 1;
-      for (let index = 0; index < 115; index++) {
-        const x = (index * 153.71 - state.time * 165) % this.width;
-        const y = (index * 87.4 + state.time * 460) % this.height;
-        context.beginPath(); context.moveTo(x, y); context.lineTo(x - 5, y + 18); context.stroke();
-      }
-    }
-    for (let index = 0; index < 24; index++) {
-      const x = (index * 97.3 + Math.sin(state.time * 0.2 + index) * 25 - this.camera.x * 0.3) % this.width;
-      const y = 130 + (index * 51.7 + Math.cos(state.time * 0.5 + index) * 14) % (this.height - 210);
-      ellipse(context, x, y, 1 + Math.sin(state.time * 2 + index) * 0.3, 1, state.night > 0.4 ? '#cbe2b599' : '#f3e2b077');
-    }
   }
   paintWorldReadouts(context, state) {
     context.textAlign = 'center';
@@ -465,6 +437,29 @@ export class SaltOrchardRenderer {
     context.rotate(angle + Math.PI / 2);
     polygon(context, [[0, -15], [-5, 7], [0, 3], [5, 7]], '#e5d39e'); context.restore();
     context.font = '10px sans-serif'; context.textAlign = 'left'; context.fillStyle = '#d8dac0'; context.fillText('BEACON', x + 30, y + 4);
+  }
+  paintThreatWarnings(context, state) {
+    if (state.mode !== 'playing') return;
+    const right = this.width - (this.width > 1050 ? 295 : 248);
+    for (const enemy of state.world.enemies) {
+      if (distance(enemy, state.player) > 420 || enemy.kind === 'crab') continue;
+      const x = enemy.x - this.camera.x;
+      const y = enemy.y - this.camera.y;
+      if (x > 18 && x < right && y > 190 && y < this.height - 150) continue;
+      const edgeX = clamp(x, 22, right - 12);
+      const edgeY = clamp(y, 192, this.height - 155);
+      context.save(); context.translate(edgeX, edgeY); context.rotate(Math.atan2(y - edgeY, x - edgeX));
+      polygon(context, [[9, 0], [-5, -5], [-5, 5]], '#bcd7c3'); context.restore();
+    }
+    if (state.player.hp < 30) {
+      context.strokeStyle = '#e798764d'; context.lineWidth = 9 + Math.sin(state.time * 4) * 3; context.strokeRect(0, 0, this.width, this.height);
+    }
+    if (state.flare > 0) {
+      const radius = (4 - state.flare) * 76 + 30;
+      context.globalAlpha = state.flare / 4;
+      ellipse(context, state.player.x - this.camera.x, state.player.y - this.camera.y - 15, radius, radius * 0.62, null, '#ffe1a7', 2);
+      context.globalAlpha = 1;
+    }
   }
 }
 
