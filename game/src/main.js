@@ -58,7 +58,7 @@ function handleMenuKeys() {
   if (input.consume('KeyM')) { sound.wake(); sound.muted = !sound.muted; }
   if (state.mode === 'title') { if (input.consume('Enter') || input.consume('Space')) startVigil(); return; }
   if ((state.mode === 'won' || state.mode === 'lost') && (input.consume('KeyR') || input.consume('Enter'))) { restartVigil(); return; }
-  if (input.consume('KeyP') || (!state.build && input.consume('Escape'))) { if (state.mode === 'playing') pauseVigil(); else if (['paused', 'guide', 'map'].includes(state.mode)) resumeVigil(); }
+  if (input.consume('KeyP') || ((!state.build || state.mode !== 'playing') && input.consume('Escape'))) { if (state.mode === 'playing') pauseVigil(); else if (['paused', 'guide', 'map'].includes(state.mode)) resumeVigil(); }
   if (input.consume('KeyH')) { if (state.mode === 'guide') resumeVigil(); else pauseVigil('guide'); }
   if (input.consume('Tab')) { if (state.mode === 'map') resumeVigil(); else pauseVigil('map'); }
 }

@@ -26,6 +26,8 @@ export class OrchardSound {
     if (event === 'hurt') this.tone(87, 0.22, 0.055, 'sawtooth', 0.45);
     if (event === 'eat') this.tone(390, 0.18, 0.025, 'triangle', 0.8);
     if (event === 'bell') { this.tone(440, 1.5, 0.055); this.tone(887, 0.8, 0.018); }
+    if (event === 'crown-warning') { this.tone(110, 0.85, 0.055, 'triangle'); this.tone(221, 0.7, 0.028); }
+    if (event === 'crown-stomp') { this.tone(73, 0.4, 0.05, 'triangle', 0.5); this.tone(146, 0.25, 0.024, 'triangle', 0.6); }
   }
   ambience(state) {
     if (!this.context || this.muted || state.time < this.nextAmbient) return;

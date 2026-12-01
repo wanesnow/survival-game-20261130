@@ -2,6 +2,7 @@ import { CYCLE_SECONDS, RESCUE_SECONDS, ITEMS, RECIPES, clamp, distance } from '
 import { canAfford, selectCraft, eatSunfruit, temperHearth } from './survival.js';
 import { nearestUnsalvagedWreck, availableBellglassHearts } from './exploration.js';
 import { inventoryGlyph } from './interface-art.js';
+import { secondsUntilTideTurns } from './tides.js';
 
 export class KeeperInterface {
   constructor(state, sound, handlers) {
@@ -103,7 +104,9 @@ export class KeeperInterface {
     }
     const nearestWreck = nearestUnsalvagedWreck(state);
     const wreckHint = nearestWreck ? ` · ${nearestWreck.name.toUpperCase()} ${Math.ceil(distance(player, nearestWreck))}m` : ' · ALL WRECKS SALVAGED';
-    this.elements['expedition-readout'].textContent = `${state.tide <= 0.6 ? 'LOW TIDE · WRECKS EXPOSED' : 'HIGH TIDE · WRECKS SUBMERGED'} · ${state.stats.salvaged}/3 HEARTS${wreckHint}`;
+    const tideWait = secondsUntilTideTurns(state.time, nearestWreck?.tideLimit ?? 0.6);
+    const tideForecast = state.tide <= 0.6 ? `LOW TIDE · RISE IN ${tideWait}s` : `HIGH TIDE · LOW IN ${tideWait}s`;
+    this.elements['expedition-readout'].textContent = `${tideForecast} · ${state.stats.salvaged}/3 HEARTS${wreckHint}`;
     const nearbyHearth = state.world.structures.find(structure => structure.kind === 'fire' && distance(player, structure) < 110);
     this.elements['upgrade-button'].classList.toggle('hidden', !nearbyHearth || nearbyHearth.ward);
     this.elements['upgrade-button'].textContent = 'U · TEMPER HEARTH · 2 GLASS + 1 EMBER';

@@ -3,10 +3,12 @@ import { createSaltOrchard, landDepth, createCreature, closestInteractable } fro
 import { salvageAtLowTide, temperHearthWithSaltglass, availableBellglassHearts } from './exploration.js';
 import { updateFerryDefense } from './rescue.js';
 import { updateOrchardCrown } from './crown.js';
+import { tideHeightAt } from './tides.js';
+import { rearmBellSnare } from './tending.js';
 
 export function createSurvivalState(seed) {
   return {
-    world: createSaltOrchard(seed), mode: 'title', time: 0, day: 1, night: 0, weather: 'clear', tide: 0,
+    world: createSaltOrchard(seed), mode: 'title', time: 0, day: 1, night: 0, weather: 'clear', tide: tideHeightAt(0),
     player: { x: 1260, y: 1050, hp: 100, hunger: 92, warmth: 100, stamina: 100, lamp: 100, angle: -0.3, attack: 0, invulnerable: 0, walking: 0, spear: false },
     inventory: { wood: 2, reed: 1, berry: 2, glass: 0, coal: 0 },
     build: null, preview: null, interact: null, gatherProgress: 0, gatherTarget: null, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
@@ -119,7 +121,7 @@ export function updateSurvival(state, input, delta, camera, sound) {
   state.day = Math.floor(state.time / CYCLE_SECONDS) + 1;
   const phase = (state.time % CYCLE_SECONDS) / CYCLE_SECONDS;
   state.night = clamp((phase - 0.5) * 8, 0, 1) * clamp((1 - phase) * 9, 0, 1);
-  state.tide = (Math.sin(state.time / 42 - 1.2) + 1) / 2;
+  state.tide = tideHeightAt(state.time);
   state.weather = state.day % 3 === 0 || (state.day === 2 && phase > 0.3 && phase < 0.78) ? 'rain' : state.night > 0.65 ? 'fog' : 'clear';
   if (oldNight < 0.5 && state.night >= 0.5) announce(state, 'Nightfall. The hushlings follow light. Keep your hearth fed.', sound, 'bell');
   if (oldNight > 0.3 && state.night <= 0.3) { state.stats.nights++; announce(state, 'Dawn. You kept the light alive.', sound, 'bell'); }
@@ -209,8 +211,10 @@ function interactWithOrchard(state, delta, sound) {
     else announce(state, 'The hearth needs driftwood. Gather nearby fallen branches.', sound, '');
   } else if (target.kind === 'still' && target.ref.dew > 0) {
     target.ref.dew--; state.inventory.berry += 2; announce(state, 'Sweet dew collected. +2 food portions.', sound, 'gather');
-  } else if (target.kind === 'snare' && target.ref.charges < 3 && state.inventory.reed > 0) {
-    state.inventory.reed--; target.ref.charges++; announce(state, 'Bell snare rearmed with a reed.', sound, 'build');
+  } else if (target.kind === 'snare') {
+    const result = rearmBellSnare(state, target.ref);
+    if (result.rearmed) { burstParticles(state, target, '#ffe1a0', 12); floatingText(state, target, '+1 snare charge', '#ffe1a0'); }
+    announce(state, result.message, sound, result.rearmed ? 'bell' : '');
   } else if (target.kind === 'shelter') announce(state, 'Rest here beside a lit hearth to heal. Warm meals heal faster [F].', sound, '');
 }
 
@@ -265,6 +269,8 @@ function updateThreats(state, delta, sound) {
   for (const enemy of state.world.enemies) {
     if (enemy.kind === 'crown') {
       for (const event of updateOrchardCrown(state, enemy, delta)) {
+        if (event === 'warning') sound?.play('crown-warning');
+        if (event === 'stomp') { burstParticles(state, enemy, '#e2bd8c', 24); sound?.play('crown-stomp'); }
         if (event === 'strike') { burstParticles(state, player, '#ffa780', 22); sound?.play('hurt'); }
         if (event === 'snared') { burstParticles(state, enemy, '#ffe1a0', 26); announce(state, 'A bell snare staggered the Orchard Crown. Take your opening!', sound, 'bell'); }
       }

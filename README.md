@@ -25,7 +25,11 @@ Open the local server in a desktop browser. No installation, network assets, eng
 
 A day lasts three minutes. Daylight is for gathering; dusk is your warning to prepare. Night wakes hushlings and fog striders, while rising tides slow water crossings and rain burns fuel faster.
 
+The tide readout predicts exactly when the next low-water window begins or closes. Plan which wreck to reach before the tide rises, and which supplies to bring home before night. The Crown's low bell warns before its stomp; a separate impact sound and salt-dust burst make dodges and hits read clearly.
+
 Build a hearth lantern and feed it driftwood to repel the fog. A reed refuge beside a lit hearth lets you rest and heal, spending food. Sunfruit cooked by the hearth restores more hunger and health than a cold meal. Craft a spear for reach, bell snares for crowd control, and a dew catcher for renewable provisions.
+
+Spent snares are reusable: hold E beside one to spend one reed per restored charge, up to three. Nearby tending prompts show the exact wood or reed cost before you spend it. Escape cancels a placement; from a paused vigil it returns to play, even with a placement pending.
 
 A refuge within 120 paces also shelters your hearth from rain, reducing fuel consumption. Orange rings telegraph enemy attacks: use the warning to sprint, strike, or burn an emergency flare. Light visibly reveals safe ground; creature eyes and edge markers warn you before the fog reaches you.
 

@@ -28,6 +28,7 @@ export function updateOrchardCrown(state, crown, delta) {
   const striking = oldWindup > 0 && crown.windup === 0 && !crown.retreat;
   if (insideCrownStomp(player, crown) && crown.attack <= 0 && crown.windup === 0 && !striking && !crown.retreat) {
     crown.windup = 0.95; crown.attack = 3.1;
+    events.push('warning');
   }
   if (crown.windup > 0 || striking) speed = 0;
   crown.x = clamp(crown.x + Math.cos(direction) * speed * delta, 55, state.world.width - 55);
@@ -38,6 +39,7 @@ export function updateOrchardCrown(state, crown, delta) {
       break;
     }
   }
+  if (striking && crown.stunned <= 0.5) events.push('stomp');
   if (striking && crown.stunned <= 0.5 && insideCrownStomp(player, crown) && player.invulnerable <= 0) {
     player.hp = Math.max(0, player.hp - 18); player.warmth = Math.max(0, player.warmth - 8); player.invulnerable = 1;
     player.x = clamp(player.x + Math.cos(direction) * 22, 55, state.world.width - 55);
