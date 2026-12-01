@@ -2,9 +2,9 @@
   "game": "Lanternwake — The Salt Orchard",
   "method": "Unedited Chrome DevTools Page.captureScreenshot JPEGs, 1280x800, quality 88. Normal keyboard and mouse gameplay; no staged state or screenshot mode.",
   "images": [
-    { "file": "01-nightfall-vigil.jpg", "scene": "Night defense outside the constructed saltglass hearth ward: keeper and an actual fog creature, upgraded camp, survival readouts, gathered supplies and beacon progression." },
-    { "file": "02-daylight-homestead.jpg", "scene": "Day 2 daylight: one wreck salvaged through normal play, a hearth upgraded with two glass and one ember, four constructed structures, dew catcher, crafted spear and gathered inventory." },
-    { "file": "03-rain-and-resolve.jpg", "scene": "Day 2 rain: actual close-range spear hit on a brineback in the tidal channel, damage 26, shoreline refuge, gathered inventory and two fitted lenses visible." },
-    { "file": "04-the-ferry-signal.jpg", "scene": "Night rescue: three lenses fitted, exactly four driftwood spent charging the signal, and a real lantern-lit ferry approaching across the water. The complete rescue ending was subsequently reached through normal play." }
+    { "file": "01-last-crossing.jpg", "scene": "Day 7 night rescue defense: three fitted lenses and a fully charged beacon, third signal wave, six seconds until the real lantern-lit ferry arrives, two threatening fog striders, constructed camp, 84 health, food/warmth and the five-item inventory. Captured through genuine save/continue; the complete ending was then reached through normal play." },
+    { "file": "02-daylight-homestead.jpg", "scene": "Day 4 daylight: one wreck salvaged through normal play, a hearth upgraded with two glass and one ember, four constructed structures, stocked dew catcher, crafted spear and gathered inventory with original item glyphs." },
+    { "file": "03-rain-and-resolve.jpg", "scene": "Day 6 rainy dawn: an actual close-range 26-damage spear hit on a brineback beside the beacon, another brineback, a lit built camp, gathered supplies and two fitted lenses." },
+    { "file": "04-nightfall-vigil.jpg", "scene": "Day 7 night: keeper strikes an actual fog strider outside the constructed saltglass hearth ward, with built refuge, snare, dew catcher, survival readouts and gathered supplies." }
   ]
 }

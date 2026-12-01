@@ -3,6 +3,7 @@ import { landDepth } from './world.js';
 import { creatureName } from './survival.js';
 import { FirelightAndWeather } from './lighting.js';
 import { paintTideSalvageWreck, paintSaltglassHearthWard, paintApproachingFerry } from './scenery.js';
+import { paintSignalWaveWarnings } from './rescue.js';
 
 export class SaltOrchardRenderer {
   constructor(canvas, world) {
@@ -65,6 +66,7 @@ export class SaltOrchardRenderer {
     context.save();
     context.translate(-Math.round(this.camera.x), -Math.round(this.camera.y));
     this.paintWorldReadouts(context, state);
+    paintSignalWaveWarnings(context, state);
     this.paintParticles(context, state);
     context.restore();
     this.paintVignette(context);

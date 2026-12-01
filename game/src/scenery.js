@@ -1,3 +1,5 @@
+import { RESCUE_SECONDS } from './config.js';
+
 export function paintTideSalvageWreck(context, site, state) {
   const { x, y } = site;
   context.save(); context.translate(x, y);
@@ -40,7 +42,7 @@ export function paintSaltglassHearthWard(context, structure, state) {
 }
 
 export function approachingFerryPosition(state) {
-  const approach = Math.min(1, state.rescue / 16);
+  const approach = Math.min(1, state.rescue / RESCUE_SECONDS);
   return { x: state.world.beacon.x + 300 + (1 - approach) * 300, y: state.world.beacon.y + 175 + (1 - approach) * 100 };
 }
 

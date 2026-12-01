@@ -1,4 +1,5 @@
 export const CYCLE_SECONDS = 180;
+export const RESCUE_SECONDS = 24;
 export const WORLD_WIDTH = 2600;
 export const WORLD_HEIGHT = 2100;
 export const ITEMS = {

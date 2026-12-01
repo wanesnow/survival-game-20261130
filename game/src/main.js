@@ -75,5 +75,5 @@ function advanceAndPaint(now) {
   requestAnimationFrame(advanceAndPaint);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) pauseVigil(); });
-window.lanternwake = Object.freeze({ inspect: () => JSON.parse(JSON.stringify({ mode: state.mode, time: state.time, day: state.day, night: state.night, weather: state.weather, tide: state.tide, salvage: state.world.salvage, flare: state.flare, flareCooldown: state.flareCooldown, player: state.player, inventory: state.inventory, stats: state.stats, structures: state.world.structures, nodes: state.world.nodes, enemies: state.world.enemies, beacon: state.world.beacon, camera: renderer.camera })) });
+window.lanternwake = Object.freeze({ inspect: () => JSON.parse(JSON.stringify({ mode: state.mode, time: state.time, day: state.day, night: state.night, weather: state.weather, tide: state.tide, salvage: state.world.salvage, flare: state.flare, flareCooldown: state.flareCooldown, rescue: state.rescue, rescueDefense: state.rescueDefense, player: state.player, inventory: state.inventory, stats: state.stats, structures: state.world.structures, nodes: state.world.nodes, enemies: state.world.enemies, beacon: state.world.beacon, camera: renderer.camera })) });
 requestAnimationFrame(advanceAndPaint);

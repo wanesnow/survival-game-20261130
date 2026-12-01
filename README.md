@@ -29,7 +29,7 @@ Build a hearth lantern and feed it driftwood to repel the fog. A reed refuge bes
 
 A refuge within 120 paces also shelters your hearth from rain, reducing fuel consumption. Orange rings telegraph enemy attacks: use the warning to sprint, strike, or burn an emergency flare. Light visibly reveals safe ground; creature eyes and edge markers warn you before the fog reaches you.
 
-Your hearth slowly produces embers. At the old ferry beacon, craft and fit three saltglass lenses, then spend four driftwood to light its signal. Survive until the ferryman answers. Failure has a restart; success has an ending. Your vigil autosaves locally and can be continued from the title screen.
+Your hearth slowly produces embers. At the old ferry beacon, craft and fit three saltglass lenses, then spend four driftwood to light its signal. The signal also wakes the fog: survive three telegraphed creature waves during the ferry's 24-second crossing. Save snares and a flare for the last defense. Failure has a restart; success has an ending. Your vigil autosaves locally and can be continued from the title screen.
 
 Three original wrecks hold bundles of provisions and saltglass. Find them on your chart and hold E to salvage only when the tide is low. Opening a wreck wakes its brineback guardian. Spending the recovered glass on a saltglass hearth delays rescue, but the ward repels fog striders that can press through ordinary firelight. A ferry visibly approaches once your beacon is charged.
 

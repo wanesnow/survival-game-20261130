@@ -1,6 +1,7 @@
-import { CYCLE_SECONDS, ITEMS, RECIPES, clamp, distance } from './config.js';
+import { CYCLE_SECONDS, RESCUE_SECONDS, ITEMS, RECIPES, clamp, distance } from './config.js';
 import { canAfford, selectCraft, eatSunfruit, temperHearth } from './survival.js';
 import { nearestUnsalvagedWreck } from './exploration.js';
+import { inventoryGlyph } from './interface-art.js';
 
 export class KeeperInterface {
   constructor(state, sound, handlers) {
@@ -8,20 +9,28 @@ export class KeeperInterface {
     this.sound = sound;
     this.lastInventory = '';
     this.lastMode = '';
+    this.previousStocks = {};
+    this.stockEffects = {};
+    this.nextUpdate = 0;
+    this.nextMapUpdate = 0;
     this.handlers = handlers;
     this.elements = {};
     for (const element of document.querySelectorAll('[id]')) this.elements[element.id] = element;
     this.elements.recipes.innerHTML = RECIPES.map(recipe => `<button class="recipe" data-recipe="${recipe.id}" title="${recipe.detail}"><span class="recipe-key">${recipe.key}</span><span><strong>${recipe.name}</strong><span class="recipe-cost"></span><span class="recipe-description">${recipe.detail}</span></span></button>`).join('');
-    this.elements.inventory.innerHTML = Object.entries(ITEMS).map(([kind, item]) => `<div class="item-slot" data-item="${kind}"><span class="item-mark" style="color:${item.color}">${item.mark}</span><strong>0</strong><small>${item.name}</small></div>`).join('');
+    this.elements.inventory.innerHTML = Object.entries(ITEMS).map(([kind, item]) => `<div class="item-slot" data-item="${kind}"><span class="item-mark">${inventoryGlyph(kind)}</span><strong>0</strong><small>${item.name}</small></div>`).join('');
     this.elements.recipes.addEventListener('click', event => { const button = event.target.closest('[data-recipe]'); if (button) selectCraft(this.state, button.dataset.recipe, this.sound); });
     this.elements['eat-button'].onclick = () => { if (this.state.mode === 'playing') eatSunfruit(this.state, this.sound); };
     this.elements['upgrade-button'].onclick = () => temperHearth(this.state, this.sound);
     const bindings = { 'start-button': 'start', 'continue-button': 'load', 'pause-button': 'pause', 'resume-button': 'resume', 'restart-button': 'restart', 'again-button': 'restart', 'help-button': 'guide', 'close-guide-button': 'resume', 'map-button': 'map', 'close-map-button': 'resume', 'save-button': 'save', 'sound-button': 'sound' };
     for (const [id, action] of Object.entries(bindings)) this.elements[id].onclick = () => handlers[action]();
   }
-  setState(state) { this.state = state; this.lastInventory = ''; }
+  setState(state) { this.state = state; this.lastInventory = ''; this.previousStocks = {}; this.stockEffects = {}; this.nextUpdate = 0; this.nextMapUpdate = 0; }
   update() {
     const state = this.state;
+    const now = performance.now();
+    const modeChanged = this.lastMode !== state.mode;
+    if (!modeChanged && now < this.nextUpdate) return;
+    this.nextUpdate = now + 80;
     const player = state.player;
     const phase = state.time / CYCLE_SECONDS % 1;
     const period = phase < 0.15 ? 'DAWN' : phase < 0.4 ? 'DAYLIGHT' : phase < 0.57 ? 'DUSK' : phase < 0.9 ? 'NIGHT' : 'FIRST LIGHT';
@@ -33,11 +42,15 @@ export class KeeperInterface {
     for (const [name, value] of Object.entries({ health: player.hp, hunger: player.hunger, warmth: player.warmth, stamina: player.stamina })) {
       if (this.elements[name + '-value']) this.elements[name + '-value'].textContent = Math.ceil(value);
       this.elements[name + '-bar'].style.width = clamp(value, 0, 100) + '%';
+      this.elements[name + '-bar'].closest('.vital, .stamina').classList.toggle('critical', value < 25);
     }
     this.elements.message.textContent = state.message;
     this.elements.message.classList.toggle('faded', state.messageTime <= 0);
     this.elements['build-notice'].classList.toggle('hidden', !state.build);
-    this.elements['danger-notice'].classList.toggle('hidden', state.night < 0.5);
+    const nearbyFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(player, structure) < 150);
+    const resting = nearbyFire && state.world.structures.some(structure => structure.kind === 'shelter' && distance(player, structure) < 90) && player.walking < 0.05 && player.hp < 100 && player.hunger > 25;
+    this.elements['danger-notice'].classList.toggle('hidden', state.night < 0.5 && !nearbyFire && !state.rescueDefense);
+    this.elements['danger-notice'].textContent = resting ? 'RESTING IN REFUGE · HEALING SPENDS FOOD' : nearbyFire ? 'WARM FIRELIGHT · MEALS HEAL MORE [F]' : state.rescueDefense ? 'THE LAST CROSSING · KEEP YOUR LIGHT ALIVE' : 'THE FOG IS AWAKE · STAY NEAR FIRELIGHT';
     this.elements['flare-readout'].textContent = state.flare > 0 ? 'EMBER FLARE · THE FOG FALLS BACK' : state.flareCooldown > 0 ? `Q · LANTERN SETTLING ${Math.ceil(state.flareCooldown)}s` : `Q · EMBER FLARE · ${state.inventory.coal} EMBERS`;
     this.elements['flare-readout'].classList.toggle('ready', state.inventory.coal > 0 && state.flareCooldown <= 0);
     this.elements.equipment.textContent = player.spear ? 'SALTGLASS SPEAR EQUIPPED' : 'DRIFTWOOD HATCHET';
@@ -45,7 +58,19 @@ export class KeeperInterface {
     const inventoryKey = JSON.stringify(state.inventory) + state.build + player.spear;
     if (inventoryKey !== this.lastInventory) {
       this.lastInventory = inventoryKey;
-      for (const slot of this.elements.inventory.children) slot.querySelector('strong').textContent = state.inventory[slot.dataset.item];
+      for (const slot of this.elements.inventory.children) {
+        const kind = slot.dataset.item;
+        const stock = state.inventory[kind];
+        const previous = this.previousStocks[kind];
+        if (previous !== undefined && previous !== stock) {
+          const change = stock - previous;
+          this.stockEffects[kind] = state.time + 1.1;
+          slot.dataset.change = change > 0 ? '+' + change : String(change);
+          slot.classList.toggle('gained', change > 0); slot.classList.toggle('spent', change < 0);
+        }
+        this.previousStocks[kind] = stock;
+        slot.querySelector('strong').textContent = stock;
+      }
       for (const button of this.elements.recipes.children) {
         const recipe = RECIPES.find(candidate => candidate.id === button.dataset.recipe);
         button.classList.toggle('unavailable', !canAfford(state, recipe));
@@ -55,11 +80,20 @@ export class KeeperInterface {
       }
       this.elements['eat-button'].disabled = state.inventory.berry === 0;
     }
+    for (const slot of this.elements.inventory.children) if ((this.stockEffects[slot.dataset.item] || 0) < state.time) { slot.classList.remove('gained', 'spent'); slot.dataset.change = ''; }
     const beacon = state.world.beacon;
     this.elements['lens-progress'].querySelector('span').textContent = `${beacon.lenses} / 3 LENSES`;
     for (const [index, lens] of [...this.elements['lens-progress'].querySelectorAll('i')].entries()) lens.classList.toggle('fitted', index < beacon.lenses);
     const hearth = state.world.structures.find(structure => structure.kind === 'fire');
     const shelter = state.world.structures.find(structure => structure.kind === 'shelter');
+    this.elements['objective-title'].textContent = state.rescueDefense ? 'Hold the last light' : 'Wake the ferry beacon';
+    this.elements['rescue-status'].classList.toggle('hidden', !state.rescueDefense);
+    this.elements.hud.classList.toggle('signal-active', Boolean(state.rescueDefense));
+    if (state.rescueDefense) {
+      this.elements['rescue-seconds'].textContent = Math.max(0, Math.ceil(RESCUE_SECONDS - state.rescue)) + 's';
+      this.elements['rescue-wave'].textContent = `SIGNAL WAVE ${state.rescueDefense.wave} / 3`;
+      this.elements['crossing-progress'].style.width = `${state.rescue / RESCUE_SECONDS * 100}%`;
+    }
     const nearestWreck = nearestUnsalvagedWreck(state);
     const wreckHint = nearestWreck ? ` · ${nearestWreck.name.toUpperCase()} ${Math.ceil(distance(player, nearestWreck))}m` : ' · ALL WRECKS SALVAGED';
     this.elements['expedition-readout'].textContent = `${state.tide < 0.6 ? 'LOW TIDE · WRECKS EXPOSED' : 'HIGH TIDE · WRECKS SUBMERGED'} · ${state.stats.salvaged}/3${wreckHint}`;
@@ -67,10 +101,13 @@ export class KeeperInterface {
     this.elements['upgrade-button'].classList.toggle('hidden', !nearbyHearth || nearbyHearth.ward);
     this.elements['upgrade-button'].textContent = 'U · TEMPER HEARTH · 2 GLASS + 1 EMBER';
     this.elements['milestones'].textContent = `${state.stats.gathered ? '✓' : '○'} GATHER  ·  ${hearth && shelter ? '✓' : '○'} BUILD  ·  ${beacon.lenses}/3 RESCUE`;
-    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : 'The signal is lit. Stay alive. A lantern approaches across the water.';
+    this.elements['objective-copy'].textContent = !hearth ? 'Gather wood & reeds. Build a hearth before nightfall [1].' : !shelter ? 'Hearth built. Weave a refuge [2] and prepare for the dark.' : beacon.lenses < 3 ? `Refuge built. Gather saltglass; your hearth makes embers. Fit lenses at the beacon [6].` : beacon.charge < 100 ? 'Three lenses fitted. Hold E at the beacon; spend 4 wood to call the ferry.' : 'The beacon calls the ferry — and the fog. Survive three waves. Q buys breathing room.';
     this.updateOverlays();
-    this.paintMap(this.elements.minimap, state, false);
-    if (state.mode === 'map') this.paintMap(this.elements['full-map'], state, true);
+    if (modeChanged || now >= this.nextMapUpdate) {
+      this.nextMapUpdate = now + 160;
+      if (!state.rescueDefense) this.paintMap(this.elements.minimap, state, false);
+      if (state.mode === 'map') this.paintMap(this.elements['full-map'], state, true);
+    }
   }
   updateOverlays() {
     const state = this.state;

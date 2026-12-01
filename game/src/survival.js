@@ -1,6 +1,7 @@
 import { CYCLE_SECONDS, RECIPES, ITEMS, clamp, distance } from './config.js';
 import { createSaltOrchard, landDepth, createCreature, closestInteractable } from './world.js';
 import { salvageAtLowTide, temperHearthWithSaltglass } from './exploration.js';
+import { updateFerryDefense } from './rescue.js';
 
 export function createSurvivalState(seed) {
   return {
@@ -10,7 +11,7 @@ export function createSurvivalState(seed) {
     build: null, preview: null, interact: null, gatherProgress: 0, gatherTarget: null, spawnClock: 12, shake: 0, flare: 0, flareCooldown: 0,
     message: 'The orchard is quiet. It will not stay that way.', messageTime: 6,
     journal: ['A ferryman still answers the old beacon. Three lenses should reach him.'],
-    stats: { gathered: 0, built: 0, defeated: 0, nights: 0, salvaged: 0 }, rescue: 0,
+    stats: { gathered: 0, built: 0, defeated: 0, nights: 0, salvaged: 0 }, rescue: 0, rescueDefense: null,
   };
 }
 
@@ -135,15 +136,15 @@ export function updateSurvival(state, input, delta, camera, sound) {
   player.stamina = clamp(player.stamina + (sprinting ? -22 : 18) * delta, 0, 100);
   if (input.mouse.active) player.angle = Math.atan2(input.mouse.y + camera.y - player.y, input.mouse.x + camera.x - player.x);
   else if (walking) player.angle = Math.atan2(move.y, move.x);
-  player.hunger = clamp(player.hunger - delta * (sprinting ? 0.2 : 0.115), 0, 100);
+  player.hunger = clamp(player.hunger - delta * (sprinting ? 0.32 : 0.22), 0, 100);
   const nearFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(player, structure) < 150);
   const nearShelter = state.world.structures.find(structure => structure.kind === 'shelter' && distance(player, structure) < 90);
   const cold = wet || (state.night > 0.4 && !nearFire) || (state.weather === 'rain' && !nearShelter);
-  player.warmth = clamp(player.warmth + (nearFire ? 5 : cold ? -0.5 : 1.4) * delta, 0, 100);
+  player.warmth = clamp(player.warmth + (nearFire ? 5 : cold ? wet ? -0.75 : -0.55 : 1.4) * delta, 0, 100);
   if (nearFire) player.lamp = clamp(player.lamp + delta * 5, 0, 100);
   else if (state.night > 0.3) player.lamp = clamp(player.lamp - delta * 0.15, 0, 100);
   if (player.hunger === 0 || player.warmth === 0) player.hp = Math.max(0, player.hp - delta * 1.4);
-  if (nearShelter && nearFire && !walking && player.hunger > 25) { player.hp = clamp(player.hp + delta * 1.2, 0, 100); player.hunger = Math.max(0, player.hunger - delta * 0.09); }
+  if (nearShelter && nearFire && !walking && player.hp < 100 && player.hunger > 25) { player.hp = clamp(player.hp + delta * 1.2, 0, 100); player.hunger = Math.max(0, player.hunger - delta * 0.09); }
   if (input.consume('KeyF')) eatSunfruit(state, sound);
   if (input.consume('KeyQ')) burnEmberFlare(state, sound);
   if (input.consume('KeyU')) temperHearth(state, sound);
@@ -163,10 +164,7 @@ export function updateSurvival(state, input, delta, camera, sound) {
   for (const node of state.world.nodes) {
     if (node.remaining === 0) { node.respawn += delta; if (node.respawn > CYCLE_SECONDS * 1.1) { node.remaining = 3; node.respawn = 0; } }
   }
-  if (state.world.beacon.charge >= 100 && state.world.beacon.lenses >= 3) {
-    state.rescue += delta;
-    if (state.rescue > 16) { state.mode = 'won'; announce(state, 'A lantern on the water. The ferryman heard you.', sound, 'bell'); }
-  }
+  for (const message of updateFerryDefense(state, delta)) announce(state, message, sound, 'bell');
   if (player.hp <= 0) { state.mode = 'lost'; announce(state, 'The orchard keeps your lantern. Try again.', sound, 'hurt'); }
   sound?.ambience(state);
 }
@@ -251,9 +249,9 @@ export function swingWeapon(state, sound) {
 function updateThreats(state, delta, sound) {
   const player = state.player;
   const daylight = state.night < 0.12 && state.time % CYCLE_SECONDS < CYCLE_SECONDS * 0.5;
-  state.world.enemies = state.world.enemies.filter(enemy => !(daylight && enemy.kind !== 'crab') && !(state.night > 0.4 && enemy.kind === 'crab' && distance(player, enemy) > 450));
+  state.world.enemies = state.world.enemies.filter(enemy => enemy.signalbound || (!(daylight && enemy.kind !== 'crab') && !(state.night > 0.4 && enemy.kind === 'crab' && distance(player, enemy) > 450)));
   state.spawnClock -= delta;
-  if (state.spawnClock <= 0 && state.world.enemies.length < 9) {
+  if (state.spawnClock <= 0 && state.world.enemies.length < 9 && state.world.beacon.charge < 100) {
     const angle = state.world.random() * Math.PI * 2;
     const radius = 380 + state.world.random() * 170;
     const kind = state.night > 0.4 ? (state.day > 1 && state.world.random() < 0.38 ? 'wraith' : 'moth') : 'crab';
@@ -271,6 +269,7 @@ function updateThreats(state, delta, sound) {
     if (enemy.hp <= 0 || enemy.stunned > 0) continue;
     let direction = Math.atan2(player.y - enemy.y, player.x - enemy.x);
     let speed = enemy.kind === 'crab' ? 43 : enemy.kind === 'moth' ? 73 : 62;
+    if (enemy.kind === 'wraith' && Math.sin(enemy.phase) > 0.82) speed = 115;
     const nearestFire = state.world.structures.find(structure => structure.kind === 'fire' && structure.fuel > 0 && distance(enemy, structure) < (structure.ward ? 235 : 155) + structure.fuel * 0.35);
     if (nearestFire && enemy.kind !== 'crab' && (enemy.kind !== 'wraith' || nearestFire.ward)) {
       direction = Math.atan2(enemy.y - nearestFire.y, enemy.x - nearestFire.x) + Math.sin(enemy.phase) * 0.8;
@@ -279,7 +278,6 @@ function updateThreats(state, delta, sound) {
     } else { enemy.retreat = 0; if (nearestFire && enemy.kind === 'wraith') speed *= 0.6; }
     if (state.flare > 0 && distance(player, enemy) < 265) { direction = Math.atan2(enemy.y - player.y, enemy.x - player.x); speed *= 1.4; enemy.retreat = 1; }
     if (enemy.kind === 'crab' && distance(player, enemy) > 260) { direction = enemy.phase * 0.35; speed = 11; }
-    if (enemy.kind === 'wraith' && Math.sin(enemy.phase) > 0.82) speed = 115;
     if (enemy.windup > 0) speed *= 0.12;
     if (distance(player, enemy) < 62 && enemy.attack <= 0 && !enemy.retreat && enemy.windup === 0 && !striking) { enemy.windup = enemy.kind === 'wraith' ? 0.7 : 0.5; enemy.attack = 1.7; }
     enemy.x += Math.cos(direction) * speed * delta;
